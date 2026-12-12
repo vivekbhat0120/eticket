@@ -505,3 +505,34 @@ body {
 .payment-button.paid {
     background: #58734b;
 }
+
+/* Admin Login Logo */
+
+.login-logo {
+    display: block;
+    width: 95px;
+    height: 95px;
+    object-fit: contain;
+    margin: 0 auto 18px;
+    border-radius: 8px;
+}
+
+.login-card h1 {
+    font-size: 22px;
+    text-align: center;
+    color: #1D190A;
+}
+
+.login-card input:focus {
+    outline: none;
+    border-color: #8A6D32;
+    box-shadow: 0 0 0 2px rgba(138, 109, 50, 0.12);
+}
+
+.login-card button:hover {
+    background: #705727;
+}
+
+.login-card {
+    border: 1px solid #e9dfcc;
+}

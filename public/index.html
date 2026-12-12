@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>New Year's Eve | Lords Sahyadri Resort</title>
+<link rel="icon" type="image/jpeg" href="/images/logo.jpeg">
 
 <style>
 :root {
@@ -744,6 +745,15 @@ bookingForm.addEventListener("submit", async (event) => {
 
 // Initial setup
 updatePackage();
+
+// Unregister any stale service workers left from previous projects on this port
+if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistrations().then((registrations) => {
+        for (const registration of registrations) {
+            registration.unregister();
+        }
+    });
+}
 </script>
 
 </body>

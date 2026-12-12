@@ -5,22 +5,34 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Login | Lords Sahyadri Resort</title>
+    <link rel="icon" type="image/jpeg" href="/images/logo.jpeg">
     <link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body class="login-page">
 
     <div class="login-card">
-        <h1>LORDS SAHYADRI</h1>
-        <p class="subtitle">Resort Booking Administration</p>
+
+        <img src="/images/logo.jpeg"
+             alt="Lords Sahyadri Resort"
+             class="login-logo">
+
+        <h1>Lords Sahyadri Resort</h1>
+        <p class="subtitle">Admin Login</p>
 
         <form id="loginForm">
             <label for="username">Username</label>
-            <input id="username" type="text" autocomplete="username" required>
+            <input id="username" type="text"
+                   placeholder="Enter username"
+                   autocomplete="username" required>
 
             <label for="password">Password</label>
-            <input id="password" type="password" autocomplete="current-password" required>
+            <input id="password" type="password"
+                   placeholder="Enter password"
+                   autocomplete="current-password" required>
 
-            <button type="submit" id="loginButton">Login to Dashboard</button>
+            <button type="submit" id="loginButton">
+                Login to Dashboard
+            </button>
 
             <p id="loginMessage" role="alert"></p>
         </form>
@@ -56,7 +68,6 @@
                 }
 
                 window.location.href = "/admin/dashboard";
-
             } catch (error) {
                 message.textContent = error.message;
             } finally {

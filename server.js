@@ -49,7 +49,7 @@ db.exec(`
     );
 `);
 
-// Add reference column if upgrading the earlier database
+// Add reference column if upgrading an earlier database
 const existingColumns = db.prepare(
     "PRAGMA table_info(bookings)"
 ).all().map(column => column.name);
@@ -80,19 +80,32 @@ db.exec(`
     idx_bookings_ref_number ON bookings(ref_number);
 `);
 
-// E-ticket/payment fields (safe migration for existing booking databases).
-const ticketColumns = db.prepare("PRAGMA table_info(bookings)").all().map(c => c.name);
+// E-ticket/payment fields
+const ticketColumns = db.prepare(
+    "PRAGMA table_info(bookings)"
+).all().map(c => c.name);
+
 if (!ticketColumns.includes("ticket_number")) {
     db.exec("ALTER TABLE bookings ADD COLUMN ticket_number TEXT");
 }
+
 if (!ticketColumns.includes("payment_collected_at")) {
     db.exec("ALTER TABLE bookings ADD COLUMN payment_collected_at TEXT");
 }
-if (!ticketColumns.includes("ticket_whatsapp_sent")) {
-    db.exec("ALTER TABLE bookings ADD COLUMN ticket_whatsapp_sent INTEGER NOT NULL DEFAULT 0");
-}
-db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_bookings_ticket_number ON bookings(ticket_number) WHERE ticket_number IS NOT NULL");
 
+if (!ticketColumns.includes("ticket_whatsapp_sent")) {
+    db.exec(`
+        ALTER TABLE bookings
+        ADD COLUMN ticket_whatsapp_sent INTEGER NOT NULL DEFAULT 0
+    `);
+}
+
+db.exec(`
+    CREATE UNIQUE INDEX IF NOT EXISTS
+    idx_bookings_ticket_number
+    ON bookings(ticket_number)
+    WHERE ticket_number IS NOT NULL
+`);
 
 // Middleware
 app.use(express.json());
@@ -111,8 +124,13 @@ app.use(session({
     }
 }));
 
-// Guest frontend only
+// Guest frontend
 app.use(express.static(path.join(__dirname, "public")));
+
+// Favicon
+app.get("/favicon.ico", (req, res) => {
+    res.sendFile(path.join(__dirname, "public", "images", "logo.jpeg"));
+});
 
 // Authentication middleware
 function requireAdmin(req, res, next) {
@@ -129,6 +147,12 @@ function requireAdmin(req, res, next) {
 
     return res.redirect("/admin/login");
 }
+
+// IMPORTANT: Login CSS must be accessible before authentication.
+// Otherwise, the browser gets redirected to the login page instead of CSS.
+app.get("/admin/admin.css", (req, res) => {
+    res.sendFile(path.join(__dirname, "admin", "admin.css"));
+});
 
 // Admin login page
 app.get("/admin/login", (req, res) => {
@@ -205,15 +229,12 @@ app.post("/api/admin/login", async (req, res) => {
     }
 });
 
-// Everything below this point in /admin requires authentication
+// Protected admin dashboard
 app.get("/admin/dashboard", requireAdmin, (req, res) => {
     res.sendFile(path.join(__dirname, "admin", "dashboard.html"));
 });
 
-app.get("/admin/admin.css", requireAdmin, (req, res) => {
-    res.sendFile(path.join(__dirname, "admin", "admin.css"));
-});
-
+// Admin JavaScript remains protected
 app.get("/admin/admin.js", requireAdmin, (req, res) => {
     res.sendFile(path.join(__dirname, "admin", "admin.js"));
 });
@@ -245,10 +266,9 @@ function calculateStayDays(checkin, checkout) {
     return Math.round((end - start) / 86400000);
 }
 
-// Convert a guest's WhatsApp number to international digits-only format.
-// Indian 10-digit numbers are prefixed with the configured country code.
+// Normalize WhatsApp number
 function normalizeWhatsAppNumber(value) {
-    let digits = String(value || "").replace(/\\D/g, "");
+    let digits = String(value || "").replace(/\D/g, "");
 
     if (digits.startsWith("00")) {
         digits = digits.slice(2);
@@ -265,8 +285,7 @@ function normalizeWhatsAppNumber(value) {
     return digits;
 }
 
-// Send an approved WhatsApp template to the guest only.
-// Booking storage must not depend on WhatsApp delivery succeeding.
+// Send booking confirmation WhatsApp message
 async function sendGuestWhatsAppConfirmation({
     phoneNumber,
     fullName,
@@ -316,83 +335,20 @@ async function sendGuestWhatsAppConfirmation({
             language: {
                 code: WHATSAPP_TEMPLATE_LANGUAGE
             },
-            components: [
-                {
-                    type: "body",
-                    parameters: [
-                        { type: "text", text: fullName },
-                        { type: "text", text: referenceNumber },
-                        { type: "text", text: packageNames[selectedPackage] || selectedPackage },
-                        { type: "text", text: stayDates },
-                        { type: "text", text: `₹${Number(totalAmount).toLocaleString("en-IN")}` }
-                    ]
-                }
-            ]
-        }
-    };
-
-    const response = await fetch(
-        `https://graph.facebook.com/${WHATSAPP_API_VERSION}/${WHATSAPP_PHONE_NUMBER_ID}/messages`,
-        {
-            method: "POST",
-            headers: {
-                "Authorization": `Bearer ${WHATSAPP_ACCESS_TOKEN}`,
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(payload)
-        }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok) {
-        console.error("WhatsApp API error:", result);
-        return {
-            configured: true,
-            sent: false,
-            message: result.error?.message || "WhatsApp message could not be sent."
-        };
-    }
-
-    return {
-        configured: true,
-        sent: true,
-        message: "WhatsApp confirmation submitted successfully."
-    };
-}
-
-// Send the approved e-ticket WhatsApp template to the guest only.
-async function sendGuestETicket(booking) {
-    const {
-        WHATSAPP_ACCESS_TOKEN,
-        WHATSAPP_PHONE_NUMBER_ID,
-        WHATSAPP_TICKET_TEMPLATE_NAME,
-        WHATSAPP_TEMPLATE_LANGUAGE = "en",
-        WHATSAPP_API_VERSION = "v23.0"
-    } = process.env;
-
-    if (!WHATSAPP_ACCESS_TOKEN || !WHATSAPP_PHONE_NUMBER_ID || !WHATSAPP_TICKET_TEMPLATE_NAME) {
-        return { configured: false, sent: false, message: "Ticket WhatsApp template is not configured." };
-    }
-
-    const packageNames = { stag: "Stag", couple: "Couple", couple_stay: "Couple with Stay" };
-    const stayDates = booking.checkin ? `${booking.checkin} to ${booking.checkout}` : "Not applicable";
-    const payload = {
-        messaging_product: "whatsapp",
-        recipient_type: "individual",
-        to: booking.whatsapp,
-        type: "template",
-        template: {
-            name: WHATSAPP_TICKET_TEMPLATE_NAME,
-            language: { code: WHATSAPP_TEMPLATE_LANGUAGE },
             components: [{
                 type: "body",
                 parameters: [
-                    { type: "text", text: booking.full_name },
-                    { type: "text", text: booking.ticket_number },
-                    { type: "text", text: packageNames[booking.package] || booking.package },
+                    { type: "text", text: fullName },
+                    { type: "text", text: referenceNumber },
+                    {
+                        type: "text",
+                        text: packageNames[selectedPackage] || selectedPackage
+                    },
                     { type: "text", text: stayDates },
-                    { type: "text", text: `INR ${booking.total_amount}` }
+                    {
+                        type: "text",
+                        text: `₹${Number(totalAmount).toLocaleString("en-IN")}`
+                    }
                 ]
             }]
         }
@@ -411,11 +367,115 @@ async function sendGuestETicket(booking) {
     );
 
     const result = await response.json();
+
+    if (!response.ok) {
+        console.error("WhatsApp API error:", result);
+
+        return {
+            configured: true,
+            sent: false,
+            message: result.error?.message ||
+                "WhatsApp message could not be sent."
+        };
+    }
+
+    return {
+        configured: true,
+        sent: true,
+        message: "WhatsApp confirmation submitted successfully."
+    };
+}
+
+// Send e-ticket WhatsApp message
+async function sendGuestETicket(booking) {
+    const {
+        WHATSAPP_ACCESS_TOKEN,
+        WHATSAPP_PHONE_NUMBER_ID,
+        WHATSAPP_TICKET_TEMPLATE_NAME,
+        WHATSAPP_TEMPLATE_LANGUAGE = "en",
+        WHATSAPP_API_VERSION = "v23.0"
+    } = process.env;
+
+    if (
+        !WHATSAPP_ACCESS_TOKEN ||
+        !WHATSAPP_PHONE_NUMBER_ID ||
+        !WHATSAPP_TICKET_TEMPLATE_NAME
+    ) {
+        return {
+            configured: false,
+            sent: false,
+            message: "Ticket WhatsApp template is not configured."
+        };
+    }
+
+    const packageNames = {
+        stag: "Stag",
+        couple: "Couple",
+        couple_stay: "Couple with Stay"
+    };
+
+    const stayDates = booking.checkin
+        ? `${booking.checkin} to ${booking.checkout}`
+        : "Not applicable";
+
+    const payload = {
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        to: booking.whatsapp,
+        type: "template",
+        template: {
+            name: WHATSAPP_TICKET_TEMPLATE_NAME,
+            language: {
+                code: WHATSAPP_TEMPLATE_LANGUAGE
+            },
+            components: [{
+                type: "body",
+                parameters: [
+                    { type: "text", text: booking.full_name },
+                    { type: "text", text: booking.ticket_number },
+                    {
+                        type: "text",
+                        text: packageNames[booking.package] || booking.package
+                    },
+                    { type: "text", text: stayDates },
+                    {
+                        type: "text",
+                        text: `INR ${booking.total_amount}`
+                    }
+                ]
+            }]
+        }
+    };
+
+    const response = await fetch(
+        `https://graph.facebook.com/${WHATSAPP_API_VERSION}/${WHATSAPP_PHONE_NUMBER_ID}/messages`,
+        {
+            method: "POST",
+            headers: {
+                Authorization: `Bearer ${WHATSAPP_ACCESS_TOKEN}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(payload)
+        }
+    );
+
+    const result = await response.json();
+
     if (!response.ok) {
         console.error("E-ticket WhatsApp API error:", result);
-        return { configured: true, sent: false, message: "Ticket created, but WhatsApp delivery failed. You can retry." };
+
+        return {
+            configured: true,
+            sent: false,
+            message: "Ticket created, but WhatsApp delivery failed. You can retry."
+        };
     }
-    return { configured: true, sent: true, message: "E-ticket sent to guest on WhatsApp." };
+
+    return {
+        configured: true,
+        sent: true,
+        message: "E-ticket sent to guest on WhatsApp."
+    };
 }
 
 // Create guest booking enquiry
@@ -449,6 +509,7 @@ app.post("/api/bookings", async (req, res) => {
         }
 
         let normalizedWhatsApp;
+
         try {
             normalizedWhatsApp = normalizeWhatsAppNumber(whatsapp);
         } catch (phoneError) {
@@ -540,8 +601,6 @@ app.post("/api/bookings", async (req, res) => {
             UPDATE bookings SET ref_number = ? WHERE id = ?
         `).run(referenceNumber, bookingId);
 
-        // Send confirmation to the guest only. A WhatsApp failure does not
-        // undo the booking that has already been saved in SQLite.
         let whatsappResult;
 
         try {
@@ -556,6 +615,7 @@ app.post("/api/bookings", async (req, res) => {
             });
         } catch (whatsappError) {
             console.error("WhatsApp send error:", whatsappError);
+
             whatsappResult = {
                 configured: true,
                 sent: false,
@@ -634,143 +694,192 @@ app.patch("/api/admin/bookings/:id/status", requireAdmin, (req, res) => {
     });
 });
 
-// Collect payment, generate one permanent ticket number, and send the ticket.
-app.post("/api/admin/bookings/:id/collect-payment", requireAdmin, async (req, res) => {
-    try {
-        const id = Number(req.params.id);
-        if (!Number.isInteger(id) || id < 1) {
-            return res.status(400).json({ success: false, message: "Invalid booking." });
-        }
-
-        const booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(id);
-        if (!booking) {
-            return res.status(404).json({ success: false, message: "Booking not found." });
-        }
-
-        if (booking.status === "Cancelled") {
-            return res.status(400).json({ success: false, message: "Cancelled bookings cannot be marked as paid." });
-        }
-
-        if (booking.ticket_whatsapp_sent) {
-            return res.json({
-                success: true,
-                ticketNumber: booking.ticket_number,
-                whatsappSent: true,
-                message: "Payment is already recorded and the ticket was already sent."
-            });
-        }
-
-        const ticketNumber = booking.ticket_number ||
-            `LSR-TKT-${new Date().getFullYear()}-${String(booking.id).padStart(6, "0")}`;
-
-        db.prepare(`
-            UPDATE bookings
-            SET status = 'Payment Collected',
-                ticket_number = COALESCE(ticket_number, ?),
-                payment_collected_at = COALESCE(payment_collected_at, CURRENT_TIMESTAMP)
-            WHERE id = ?
-        `).run(ticketNumber, id);
-
-        const updatedBooking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(id);
-        let delivery;
+// Collect payment, generate ticket and send it to the guest
+app.post(
+    "/api/admin/bookings/:id/collect-payment",
+    requireAdmin,
+    async (req, res) => {
         try {
-            delivery = await sendGuestETicket(updatedBooking);
+            const id = Number(req.params.id);
+
+            if (!Number.isInteger(id) || id < 1) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid booking."
+                });
+            }
+
+            const booking = db.prepare(
+                "SELECT * FROM bookings WHERE id = ?"
+            ).get(id);
+
+            if (!booking) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Booking not found."
+                });
+            }
+
+            if (booking.status === "Cancelled") {
+                return res.status(400).json({
+                    success: false,
+                    message: "Cancelled bookings cannot be marked as paid."
+                });
+            }
+
+            if (booking.ticket_whatsapp_sent) {
+                return res.json({
+                    success: true,
+                    ticketNumber: booking.ticket_number,
+                    whatsappSent: true,
+                    message: "Payment is already recorded and the ticket was already sent."
+                });
+            }
+
+            const ticketNumber = booking.ticket_number ||
+                `LSR-TKT-${new Date().getFullYear()}-${String(booking.id).padStart(6, "0")}`;
+
+            db.prepare(`
+                UPDATE bookings
+                SET status = 'Payment Collected',
+                    ticket_number = COALESCE(ticket_number, ?),
+                    payment_collected_at = COALESCE(
+                        payment_collected_at,
+                        CURRENT_TIMESTAMP
+                    )
+                WHERE id = ?
+            `).run(ticketNumber, id);
+
+            const updatedBooking = db.prepare(
+                "SELECT * FROM bookings WHERE id = ?"
+            ).get(id);
+
+            let delivery;
+
+            try {
+                delivery = await sendGuestETicket(updatedBooking);
+            } catch (error) {
+                console.error("E-ticket WhatsApp send error:", error);
+
+                delivery = {
+                    configured: true,
+                    sent: false,
+                    message: "Ticket created, but WhatsApp delivery failed. You can retry."
+                };
+            }
+
+            if (delivery.sent) {
+                db.prepare(`
+                    UPDATE bookings
+                    SET ticket_whatsapp_sent = 1
+                    WHERE id = ?
+                `).run(id);
+            }
+
+            res.json({
+                success: true,
+                ticketNumber,
+                whatsappSent: delivery.sent,
+                whatsappConfigured: delivery.configured,
+                message: delivery.message
+            });
+
         } catch (error) {
-            console.error("E-ticket WhatsApp send error:", error);
-            delivery = { configured: true, sent: false, message: "Ticket created, but WhatsApp delivery failed. You can retry." };
-        }
+            console.error("Payment collection error:", error);
 
-        if (delivery.sent) {
-            db.prepare("UPDATE bookings SET ticket_whatsapp_sent = 1 WHERE id = ?").run(id);
-        }
-
-        res.json({
-            success: true,
-            ticketNumber,
-            whatsappSent: delivery.sent,
-            whatsappConfigured: delivery.configured,
-            message: delivery.message
-        });
-    } catch (error) {
-        console.error("Payment collection error:", error);
-        res.status(500).json({ success: false, message: "Unable to process payment collection." });
-    }
-});
-
-// Excel export - admin only
-app.get("/api/admin/bookings/export.xlsx", requireAdmin, async (req, res) => {
-    try {
-        const bookings = db.prepare(`
-            SELECT
-                ref_number,
-                full_name,
-                whatsapp,
-                age,
-                dob,
-                anniversary,
-                package,
-                checkin,
-                checkout,
-                stay_days,
-                total_amount,
-                status,
-                created_at
-            FROM bookings
-            ORDER BY id DESC
-        `).all();
-
-        const workbook = new ExcelJS.Workbook();
-        const sheet = workbook.addWorksheet("Booking Enquiries");
-
-        sheet.columns = [
-            { header: "Reference Number", key: "ref_number", width: 24 },
-            { header: "Guest Name", key: "full_name", width: 25 },
-            { header: "WhatsApp", key: "whatsapp", width: 18 },
-            { header: "Age", key: "age", width: 10 },
-            { header: "DOB", key: "dob", width: 15 },
-            { header: "Anniversary", key: "anniversary", width: 15 },
-            { header: "Package", key: "package", width: 20 },
-            { header: "Check-in", key: "checkin", width: 15 },
-            { header: "Check-out", key: "checkout", width: 15 },
-            { header: "Stay Days", key: "stay_days", width: 12 },
-            { header: "Total Amount (INR)", key: "total_amount", width: 20 },
-            { header: "Status", key: "status", width: 15 },
-            { header: "Created At", key: "created_at", width: 22 }
-        ];
-
-        sheet.addRows(bookings);
-
-        sheet.getRow(1).font = { bold: true };
-        sheet.views = [{ state: "frozen", ySplit: 1 }];
-        sheet.autoFilter = {
-            from: "A1",
-            to: "P1"
-        };
-
-        res.setHeader(
-            "Content-Type",
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        );
-
-        res.setHeader(
-            "Content-Disposition",
-            'attachment; filename="Lords_Sahyadri_Booking_Enquiries.xlsx"'
-        );
-
-        await workbook.xlsx.write(res);
-        res.end();
-
-    } catch (error) {
-        console.error("Excel export error:", error);
-
-        if (!res.headersSent) {
             res.status(500).json({
                 success: false,
-                message: "Unable to generate Excel file."
+                message: "Unable to process payment collection."
             });
         }
     }
-});
+);
+
+// Excel export - admin only
+app.get(
+    "/api/admin/bookings/export.xlsx",
+    requireAdmin,
+    async (req, res) => {
+        try {
+            const bookings = db.prepare(`
+                SELECT
+                    ref_number,
+                    full_name,
+                    whatsapp,
+                    age,
+                    dob,
+                    anniversary,
+                    package,
+                    checkin,
+                    checkout,
+                    stay_days,
+                    total_amount,
+                    status,
+                    ticket_number,
+                    payment_collected_at,
+                    ticket_whatsapp_sent,
+                    created_at
+                FROM bookings
+                ORDER BY id DESC
+            `).all();
+
+            const workbook = new ExcelJS.Workbook();
+            const sheet = workbook.addWorksheet("Booking Enquiries");
+
+            sheet.columns = [
+                { header: "Reference Number", key: "ref_number", width: 24 },
+                { header: "Guest Name", key: "full_name", width: 25 },
+                { header: "WhatsApp", key: "whatsapp", width: 18 },
+                { header: "Age", key: "age", width: 10 },
+                { header: "DOB", key: "dob", width: 15 },
+                { header: "Anniversary", key: "anniversary", width: 15 },
+                { header: "Package", key: "package", width: 20 },
+                { header: "Check-in", key: "checkin", width: 15 },
+                { header: "Check-out", key: "checkout", width: 15 },
+                { header: "Stay Days", key: "stay_days", width: 12 },
+                { header: "Total Amount (INR)", key: "total_amount", width: 20 },
+                { header: "Status", key: "status", width: 20 },
+                { header: "Ticket Number", key: "ticket_number", width: 25 },
+                { header: "Payment Collected At", key: "payment_collected_at", width: 22 },
+                { header: "Ticket WhatsApp Sent", key: "ticket_whatsapp_sent", width: 20 },
+                { header: "Created At", key: "created_at", width: 22 }
+            ];
+
+            sheet.addRows(bookings);
+
+            sheet.getRow(1).font = { bold: true };
+            sheet.views = [{ state: "frozen", ySplit: 1 }];
+
+            sheet.autoFilter = {
+                from: "A1",
+                to: "P1"
+            };
+
+            res.setHeader(
+                "Content-Type",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            );
+
+            res.setHeader(
+                "Content-Disposition",
+                'attachment; filename="Lords_Sahyadri_Booking_Enquiries.xlsx"'
+            );
+
+            await workbook.xlsx.write(res);
+            res.end();
+
+        } catch (error) {
+            console.error("Excel export error:", error);
+
+            if (!res.headersSent) {
+                res.status(500).json({
+                    success: false,
+                    message: "Unable to generate Excel file."
+                });
+            }
+        }
+    }
+);
 
 // Health check
 app.get("/api/health", (req, res) => {
@@ -780,7 +889,8 @@ app.get("/api/health", (req, res) => {
     });
 });
 
-app.listen(PORT, () => {
+// Start server ONCE, after all routes are registered
+app.listen(PORT, "0.0.0.0", () => {
     console.log("----------------------------------");
     console.log("Resort Booking System is running");
     console.log(`Guest form: http://localhost:${PORT}`);
