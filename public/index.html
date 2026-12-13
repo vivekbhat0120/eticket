@@ -1,705 +1,1915 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>New Year's Eve | Lords Sahyadri Resort</title>
-<link rel="icon" type="image/jpeg" href="/images/logo.jpeg">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>New Year's Eve Gala 2027 | Lords Sahyadri Resort</title>
+<link rel="icon" type="image/jpeg" href="images/logo.jpeg">
+
+<!-- jsPDF Local library with CDN fallback -->
+<script src="/js/jspdf.umd.min.js"></script>
+<script>
+if (!window.jspdf) {
+    document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>');
+}
+</script>
 
 <style>
+/* =========================================
+   MOBILE-FIRST LUXURY RESORT STYLING
+========================================= */
 :root {
-    --page-bg: #443A15;
-    --form-bg: #F8EDDB;
-    --header-bg: #1D190A;
-    --text: #292313;
-    --muted: #756D5B;
-    --accent: #8A6D32;
-    --border: #D8C9AD;
-    --white: #FFFFFF;
+    --brand-dark: #1A1608;
+    --brand-darker: #120F05;
+    --brand-gold: #8A6D32;
+    --brand-gold-light: #B89047;
+    --brand-gold-subtle: #F3ECE0;
+    --bg-page: #443A15;
+    --bg-container: #F8EDDB;
+    --bg-card: #FFFFFF;
+    --bg-input: #FFFCF6;
+    --text-primary: #292313;
+    --text-muted: #756D5B;
+    --text-light: #F8EDDB;
+    --border-color: #D8C9AD;
+    --border-focus: #8A6D32;
+    --status-pending-bg: #FEF3C7;
+    --status-pending-text: #B45309;
+    --error-bg: #FEE2E2;
+    --error-text: #B91C1C;
+    --success-bg: #DCFCE7;
+    --success-text: #15803D;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+    --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.08);
+    --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.22);
 }
 
 * {
     box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
 }
 
 body {
-    margin: 0;
-    padding: 35px 16px;
-    background: var(--page-bg);
-    font-family: Arial, Helvetica, sans-serif;
-    color: var(--text);
+    background: var(--bg-page);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text-primary);
+    line-height: 1.5;
+    padding: 12px 8px;
+    min-height: 100vh;
 }
 
-.container {
-    max-width: 760px;
-    margin: auto;
-    background: var(--form-bg);
-    border-radius: 14px;
+@media (min-width: 640px) {
+    body {
+        padding: 30px 16px;
+    }
+}
+
+.main-container {
+    width: 100%;
+    max-width: 780px;
+    margin: 0 auto;
+    background: var(--bg-container);
+    border-radius: var(--radius-lg);
     overflow: hidden;
-    box-shadow: 0 12px 35px rgba(0,0,0,0.25);
+    box-shadow: var(--shadow-card);
 }
 
-.header {
-    background: var(--header-bg);
-    color: var(--white);
+/* =========================================
+   HERO & EVENT BANNER
+========================================= */
+.event-hero {
+    background: linear-gradient(180deg, var(--brand-darker) 0%, var(--brand-dark) 100%);
+    color: var(--text-light);
     text-align: center;
-    padding: 28px 20px;
+    padding: 26px 18px 24px;
+    position: relative;
+    border-bottom: 3px solid var(--brand-gold);
 }
 
-.logo {
-    width: 115px;
-    height: 90px;
+.logo-wrapper {
+    margin-bottom: 14px;
+}
+
+.resort-logo {
+    width: 105px;
+    height: 85px;
     object-fit: contain;
-    margin-bottom: 12px;
+    filter: drop-shadow(0 2px 8px rgba(0,0,0,0.4));
 }
 
-.header h1 {
-    font-size: 25px;
-    margin: 5px 0;
-    letter-spacing: 1px;
-}
-
-.header p {
-    margin: 8px 0 0;
-    color: #E6DCC8;
-    font-size: 14px;
-}
-
-.form-content {
-    padding: 30px;
-}
-
-.section-title {
-    font-size: 18px;
-    margin: 0 0 18px;
+.date-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(138, 109, 50, 0.28);
+    border: 1px solid var(--brand-gold);
+    color: #F8E5B8;
+    padding: 6px 14px;
+    border-radius: 30px;
+    font-size: 12px;
     font-weight: 700;
+    letter-spacing: 0.5px;
+    margin-bottom: 12px;
+    text-transform: uppercase;
 }
 
-.field {
-    margin-bottom: 18px;
+.event-hero h1 {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: #FFFFFF;
+    margin-bottom: 6px;
+    line-height: 1.25;
 }
 
-.field label {
-    display: block;
-    margin-bottom: 8px;
-    font-size: 14px;
+.resort-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--brand-gold-light);
+    margin-bottom: 10px;
+}
+
+.event-tagline {
+    font-size: 13px;
+    color: #E2D7C3;
+    max-width: 580px;
+    margin: 0 auto;
+    line-height: 1.45;
+}
+
+@media (min-width: 640px) {
+    .event-hero {
+        padding: 34px 28px 30px;
+    }
+    .resort-logo {
+        width: 120px;
+        height: 95px;
+    }
+    .event-hero h1 {
+        font-size: 28px;
+    }
+    .resort-name {
+        font-size: 17px;
+    }
+    .event-tagline {
+        font-size: 14px;
+    }
+}
+
+/* =========================================
+   FORM CONTENT
+========================================= */
+.form-wrapper {
+    padding: 20px 16px 26px;
+}
+
+@media (min-width: 640px) {
+    .form-wrapper {
+        padding: 32px 30px;
+    }
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 22px 0 14px;
+    padding-bottom: 6px;
+    border-bottom: 1.5px solid var(--border-color);
+}
+
+.section-header:first-of-type {
+    margin-top: 0;
+}
+
+.section-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--brand-gold);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.section-header h2 {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+}
+
+@media (min-width: 640px) {
+    .form-grid.two-cols {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.field-label {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.required-mark {
+    color: #B91C1C;
+    font-weight: bold;
+}
+
+.input-control {
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 14px;
+    font-size: 15px;
+    background: var(--bg-input);
+    border: 1.5px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    outline: none;
+    transition: all 0.2s ease;
+    font-family: inherit;
+}
+
+.input-control:focus {
+    border-color: var(--border-focus);
+    background: #FFFFFF;
+    box-shadow: 0 0 0 3px rgba(138, 109, 50, 0.15);
+}
+
+.field-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.field-hint.error {
+    color: #B91C1C;
     font-weight: 600;
 }
 
-.required {
-    color: #A33A25;
-}
-
-input, select {
-    width: 100%;
-    padding: 13px 14px;
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    background: #FFFCF6;
-    color: var(--text);
-    font-size: 14px;
-    outline: none;
-}
-
-input:focus, select:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 2px rgba(138,109,50,0.12);
-}
-
-input::placeholder {
-    color: #A39A87;
-}
-
-.guest-grid {
+/* =========================================
+   PACKAGE CARDS (MOBILE-FIRST)
+========================================= */
+.packages-list {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0 16px;
-}
-
-.package-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: 1fr;
     gap: 12px;
+    margin-bottom: 18px;
 }
 
-.package-option {
+@media (min-width: 640px) {
+    .packages-list {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+.package-card-option {
     position: relative;
+    cursor: pointer;
 }
 
-.package-option input {
+.package-card-option input[type="radio"] {
     position: absolute;
     opacity: 0;
-    width: 1px;
-    height: 1px;
+    pointer-events: none;
 }
 
 .package-card {
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    min-height: 120px;
-    padding: 16px 10px;
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    text-align: center;
-    cursor: pointer;
-    transition: 0.2s;
-    background: #FFFCF6;
+    justify-content: space-between;
+    height: 100%;
+    min-height: 125px;
+    padding: 16px 14px;
+    background: var(--bg-card);
+    border: 2px solid var(--border-color);
+    border-radius: var(--radius-md);
+    transition: all 0.22s ease;
+    box-shadow: var(--shadow-soft);
+    position: relative;
 }
 
-.package-card strong {
-    font-size: 15px;
-    margin-bottom: 9px;
+.package-card-option:hover .package-card {
+    border-color: var(--brand-gold-light);
+    transform: translateY(-2px);
 }
 
-.package-card span {
-    color: var(--muted);
-    font-size: 13px;
-    line-height: 1.5;
+.package-card-option input[type="radio"]:checked + .package-card {
+    border-color: var(--brand-gold);
+    background: #FFFBF4;
+    box-shadow: 0 0 0 2px var(--brand-gold), 0 6px 16px rgba(138, 109, 50, 0.2);
 }
 
-.package-option input:checked + .package-card {
-    border: 2px solid var(--accent);
-    background: #EFE3CB;
+.package-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 6px;
 }
 
-.package-option input:focus-visible + .package-card {
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
-}
-
-.stay-fields {
-    margin-top: 22px;
-    padding: 18px;
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    background: #F3E7D2;
-}
-
-.stay-fields h3 {
-    margin: 0 0 15px;
+.package-title {
     font-size: 16px;
-}
-
-.date-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-}
-
-.hidden {
-    display: none !important;
-}
-
-.price-summary {
-    margin-top: 25px;
-    padding: 20px;
-    background: var(--header-bg);
-    color: white;
-    border-radius: 9px;
-}
-
-.price-summary .label {
-    font-size: 13px;
-    color: #D6CBB5;
-    margin-bottom: 8px;
-}
-
-.total {
-    font-size: 28px;
     font-weight: 700;
-    margin: 0;
+    color: var(--text-primary);
 }
 
-.price-note {
-    color: #D6CBB5;
+.radio-check {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--border-color);
+    background: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s;
+}
+
+.package-card-option input[type="radio"]:checked + .package-card .radio-check {
+    border-color: var(--brand-gold);
+    background: var(--brand-gold);
+}
+
+.radio-check::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.package-card-option input[type="radio"]:checked + .package-card .radio-check::after {
+    opacity: 1;
+}
+
+.package-desc {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    line-height: 1.35;
+    margin-bottom: 12px;
+}
+
+.package-price-wrap {
+    margin-top: auto;
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+}
+
+.package-price {
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--brand-gold);
+}
+
+.package-price-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+/* Stay dates reveal */
+.stay-dates-container {
+    background: #FFFBF4;
+    border: 1.5px dashed var(--brand-gold);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    margin-bottom: 18px;
+    display: none;
+    animation: fadeIn 0.25s ease-out;
+}
+
+.stay-dates-container.active {
+    display: block;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* =========================================
+   LIVE PRICE SUMMARY
+========================================= */
+.price-summary-card {
+    background: var(--bg-card);
+    border: 1.5px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 18px 16px;
+    margin: 20px 0 22px;
+    box-shadow: var(--shadow-soft);
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    font-size: 14px;
+}
+
+.summary-row:last-of-type {
+    margin-bottom: 0;
+    padding-top: 10px;
+    border-top: 1.5px solid #EFE6D4;
+}
+
+.summary-total-label {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.summary-total-price {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--brand-gold);
+}
+
+.summary-notice {
+    margin-top: 10px;
     font-size: 12px;
-    margin: 8px 0 0;
-    line-height: 1.5;
+    color: var(--text-muted);
+    background: #F8F5EE;
+    padding: 8px 12px;
+    border-radius: 6px;
 }
 
+/* =========================================
+   SUBMIT BUTTON & ALERTS
+========================================= */
 .submit-btn {
     width: 100%;
-    padding: 15px;
-    margin-top: 24px;
-    background: var(--accent);
-    color: white;
+    min-height: 52px;
+    padding: 14px 20px;
+    background: var(--brand-gold);
+    color: #FFFFFF;
     border: none;
-    border-radius: 7px;
+    border-radius: var(--radius-md);
     font-size: 16px;
     font-weight: 700;
+    letter-spacing: 0.5px;
     cursor: pointer;
+    box-shadow: 0 4px 15px rgba(138, 109, 50, 0.35);
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
 }
 
-.submit-btn:hover {
-    background: #715728;
-}
-
-.footer-note {
-    text-align: center;
-    color: var(--muted);
-    font-size: 12px;
-    margin-top: 18px;
-    line-height: 1.5;
-}
-
-.form-message {
-    margin: 16px 0 0;
-    padding: 13px 15px;
-    border-radius: 7px;
-    font-size: 14px;
-    line-height: 1.5;
-}
-
-.form-message.success {
-    background: #E6F1E4;
-    color: #28552B;
-    border: 1px solid #B9D5B5;
-}
-
-.form-message.error {
-    background: #F8E5E0;
-    color: #8A2F20;
-    border: 1px solid #E5BDB3;
+.submit-btn:hover:not(:disabled) {
+    background: #755B25;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(138, 109, 50, 0.45);
 }
 
 .submit-btn:disabled {
-    opacity: 0.7;
+    opacity: 0.65;
     cursor: not-allowed;
+    transform: none;
 }
 
-@media (max-width: 600px) {
-    body {
-        padding: 15px 10px;
-    }
+.form-alert {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 13.5px;
+    display: none;
+}
 
-    .form-content {
-        padding: 22px 17px;
-    }
+.form-alert.error {
+    background: var(--error-bg);
+    color: var(--error-text);
+    border: 1px solid #FCA5A5;
+    display: block;
+}
 
-    .guest-grid,
-    .date-grid {
+/* =========================================
+   MODAL CONFIRMATION POPUP
+========================================= */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(18, 15, 5, 0.78);
+    backdrop-filter: blur(4px);
+    z-index: 99999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    overflow-y: auto;
+}
+
+.modal-overlay.active {
+    display: flex;
+}
+
+.modal-box {
+    width: 100%;
+    max-width: 580px;
+    background: #FFFFFF;
+    border-radius: var(--radius-lg);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    overflow: hidden;
+    animation: modalPop 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+}
+
+@keyframes modalPop {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.modal-header {
+    background: linear-gradient(135deg, var(--brand-dark) 0%, #2A2410 100%);
+    color: #FFFFFF;
+    padding: 22px 20px;
+    text-align: center;
+    position: relative;
+    border-bottom: 3px solid var(--brand-gold);
+}
+
+.modal-header .success-icon {
+    font-size: 34px;
+    display: block;
+    margin-bottom: 6px;
+}
+
+.modal-header h3 {
+    font-size: 21px;
+    font-weight: 800;
+    color: #F8EDDB;
+    margin-bottom: 4px;
+}
+
+.modal-header p {
+    font-size: 13px;
+    color: #D6CBB5;
+}
+
+.modal-body {
+    padding: 20px 18px;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.ref-badge-card {
+    background: var(--bg-container);
+    border: 1.5px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    text-align: center;
+    margin-bottom: 16px;
+}
+
+.ref-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+}
+
+.ref-code {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--brand-gold);
+    letter-spacing: 0.5px;
+}
+
+.status-pending-pill {
+    display: inline-block;
+    background: var(--status-pending-bg);
+    color: var(--status-pending-text);
+    border: 1px solid #FCD34D;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 20px;
+    margin-top: 6px;
+    text-transform: uppercase;
+}
+
+.modal-disclaimer {
+    background: #FFF1F2;
+    border-left: 4px solid #E11D48;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    color: #9F1239;
+    line-height: 1.4;
+    margin-bottom: 16px;
+    font-weight: 500;
+}
+
+.details-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 14px;
+    background: #FDFBF7;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    font-size: 13px;
+    margin-bottom: 16px;
+}
+
+@media (max-width: 480px) {
+    .details-grid {
         grid-template-columns: 1fr;
     }
+}
 
-    .package-grid {
-        grid-template-columns: 1fr;
-    }
+.detail-item-label {
+    color: var(--text-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+}
 
-    .package-card {
-        min-height: 90px;
-    }
+.detail-item-value {
+    color: var(--text-primary);
+    font-weight: 700;
+    word-break: break-word;
+}
 
-    .header h1 {
-        font-size: 21px;
+/* Countdown bar & control */
+.countdown-box {
+    background: #F5EEDD;
+    border: 1.5px solid var(--brand-gold);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    text-align: center;
+}
+
+.countdown-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--brand-dark);
+    margin-bottom: 6px;
+}
+
+.countdown-bar-wrap {
+    width: 100%;
+    height: 6px;
+    background: #D8C9AD;
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 8px 0;
+}
+
+.countdown-bar {
+    height: 100%;
+    width: 100%;
+    background: var(--brand-gold);
+    transition: width 1s linear;
+}
+
+.cancel-download-btn {
+    background: transparent;
+    border: 1px solid var(--brand-gold);
+    color: var(--brand-gold);
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 4px;
+}
+
+.cancel-download-btn:hover {
+    background: var(--brand-gold);
+    color: #FFFFFF;
+}
+
+.modal-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+@media (min-width: 480px) {
+    .modal-actions {
+        flex-direction: row;
     }
+}
+
+.modal-download-btn {
+    flex: 1;
+    min-height: 44px;
+    background: var(--brand-gold);
+    color: #FFFFFF;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.modal-download-btn:hover {
+    background: #755B25;
+}
+
+.modal-close-btn {
+    min-height: 44px;
+    padding: 0 18px;
+    background: #EFE8DA;
+    color: var(--text-primary);
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.modal-close-btn:hover {
+    background: #DECDB3;
+}
+
+/* =========================================
+   RESORT FOOTER (FINAL REQUIREMENTS)
+========================================= */
+.resort-footer {
+    background: var(--brand-darker);
+    color: var(--text-light);
+    padding: 30px 18px 24px;
+    border-top: 3px solid var(--brand-gold);
+}
+
+.footer-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 22px;
+    text-align: center;
+}
+
+@media (min-width: 640px) {
+    .footer-grid {
+        grid-template-columns: 1fr 1.4fr;
+        text-align: left;
+    }
+}
+
+.footer-qr-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.footer-qr-img {
+    width: 130px;
+    height: 130px;
+    object-fit: contain;
+    background: #FFFFFF;
+    padding: 8px;
+    border-radius: var(--radius-sm);
+    border: 2px solid var(--brand-gold);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+}
+
+.qr-caption {
+    font-size: 12px;
+    color: #D6CBB5;
+    font-weight: 600;
+}
+
+.footer-info-col h4 {
+    color: var(--brand-gold-light);
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    letter-spacing: 0.5px;
+}
+
+.contact-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 13.5px;
+    color: #E2D7C3;
+    line-height: 1.4;
+}
+
+.contact-item a {
+    color: #F8EDDB;
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.2s;
+}
+
+.contact-item a:hover {
+    color: var(--brand-gold-light);
+    text-decoration: underline;
+}
+
+.footer-bottom {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(216, 201, 173, 0.2);
+    text-align: center;
+    font-size: 12px;
+    color: #A39A87;
 }
 </style>
 </head>
 
 <body>
 
-<div class="container">
+<div class="main-container">
 
-    <div class="header">
-        <img src="images/logo.jpeg" alt="Lords Sahyadri Resort Logo" class="logo">
+    <!-- 1. Registration Page Design: Hero & Event Details -->
+    <header class="event-hero">
+        <div class="logo-wrapper">
+            <img src="image/logo.jpeg" onerror="this.src='images/logo.jpeg'" alt="Lords Sahyadri Resort" class="resort-logo">
+        </div>
+        <div class="date-pill">✨ 31st December 2026 • 7:00 PM Onwards</div>
+        <h1>NEW YEAR'S EVE GALA 2027</h1>
+        <p class="resort-name">Lords Sahyadri Resort, Shivamogga</p>
+        <p class="event-tagline">
+            Celebrate the dawn of 2027 surrounded by the mist-covered Sahyadri hills. Enjoy a lavish gala dinner, live music, gala DJ celebration, and luxury resort hospitality.
+        </p>
+    </header>
 
-        <h1>NEW YEAR'S EVE</h1>
-        <p>Guest Booking Enquiry</p>
-        <p>Lords Sahyadri Resort</p>
-    </div>
+    <!-- 2. Guest Registration Form -->
+    <div class="form-wrapper">
+        <form id="registrationForm" novalidate>
 
-    <div class="form-content">
-
-        <form id="bookingForm">
-
-            <h2 class="section-title">Guest Details</h2>
-
-            <div class="field">
-                <label for="fullName">
-                    Full Name <span class="required">*</span>
-                </label>
-                <input
-                    type="text"
-                    id="fullName"
-                    name="fullName"
-                    placeholder="Enter your full name"
-                    required
-                >
+            <div class="section-header">
+                <span class="section-number">1</span>
+                <h2>Guest Information</h2>
             </div>
 
-            <div class="field">
-                <label for="whatsapp">
-                    WhatsApp Number <span class="required">*</span>
-                </label>
-                <input
-                    type="tel"
-                    id="whatsapp"
-                    name="whatsapp"
-                    placeholder="Enter your WhatsApp number"
-                    pattern="[0-9+\-\s]{10,15}"
-                    title="Enter a valid phone number"
-                    required
-                >
-            </div>
+            <div class="form-grid two-cols">
 
-            <div class="guest-grid">
-
-                <div class="field">
-                    <label for="age">
-                        Age <span class="required">*</span>
+                <!-- Full Name -->
+                <div class="field-group">
+                    <label class="field-label" for="fullName">
+                        Full Name <span class="required-mark">*</span>
                     </label>
                     <input
-                        type="number"
-                        id="age"
-                        name="age"
-                        min="18"
-                        max="120"
-                        placeholder="Enter age"
+                        type="text"
+                        id="fullName"
+                        name="fullName"
+                        class="input-control"
+                        placeholder="Enter your full name"
+                        autocomplete="name"
                         required
                     >
+                    <span id="nameError" class="field-hint error" style="display:none;"></span>
                 </div>
 
-                <div class="field">
-                    <label for="dob">
-                        Date of Birth <span class="required">*</span>
+                <!-- WhatsApp Number (3. Validation: digits only, exactly 10) -->
+                <div class="field-group">
+                    <label class="field-label" for="whatsapp">
+                        WhatsApp Number <span class="required-mark">*</span>
+                    </label>
+                    <input
+                        type="tel"
+                        id="whatsapp"
+                        name="whatsapp"
+                        class="input-control"
+                        placeholder="10-digit number (e.g. 9876543210)"
+                        maxlength="10"
+                        inputmode="numeric"
+                        autocomplete="tel"
+                        required
+                    >
+                    <span id="whatsappHint" class="field-hint">Accepts digits 0–9 only. Exactly 10 digits.</span>
+                </div>
+
+                <!-- Email Address -->
+                <div class="field-group">
+                    <label class="field-label" for="email">
+                        Email Address <span class="required-mark">*</span>
+                    </label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        class="input-control"
+                        placeholder="e.g. yourname@example.com"
+                        autocomplete="email"
+                        required
+                    >
+                    <span id="emailError" class="field-hint error" style="display:none;"></span>
+                </div>
+
+                <!-- Date of Birth -->
+                <div class="field-group">
+                    <label class="field-label" for="dob">
+                        Date of Birth <span class="required-mark">*</span>
                     </label>
                     <input
                         type="date"
                         id="dob"
                         name="dob"
+                        class="input-control"
                         required
                     >
+                    <span class="field-hint">Auto-calculates your age.</span>
                 </div>
 
-                <div class="field">
-                    <label for="anniversary">
-                        Anniversary Date
+                <!-- Age (Auto calculated from DOB, but manually editable) -->
+                <div class="field-group">
+                    <label class="field-label" for="age">
+                        Age <span class="required-mark">*</span>
+                    </label>
+                    <input
+                        type="number"
+                        id="age"
+                        name="age"
+                        class="input-control"
+                        min="18"
+                        max="120"
+                        placeholder="Age (min 18)"
+                        required
+                    >
+                    <span class="field-hint">Calculated from DOB (manually editable, min 18).</span>
+                </div>
+
+                <!-- Anniversary Date (Optional) -->
+                <div class="field-group">
+                    <label class="field-label" for="anniversary">
+                        Anniversary Date <span style="font-weight: normal; color: var(--text-muted);">(Optional)</span>
                     </label>
                     <input
                         type="date"
                         id="anniversary"
                         name="anniversary"
+                        class="input-control"
                     >
+                    <span class="field-hint">For couples celebrating an anniversary.</span>
                 </div>
 
             </div>
 
-            <hr style="border:0; border-top:1px solid var(--border); margin:10px 0 25px;">
-
-            <h2 class="section-title">Choose Your Package</h2>
-
-            <div class="package-grid">
-
-                <label class="package-option">
-                    <input
-                        type="radio"
-                        name="package"
-                        value="stag"
-                        data-price="2999"
-                        required
-                    >
-                    <span class="package-card">
-                        <strong>Stag</strong>
-                        <span>₹2,999</span>
-                        <span>Per Person</span>
-                    </span>
-                </label>
-
-                <label class="package-option">
-                    <input
-                        type="radio"
-                        name="package"
-                        value="couple"
-                        data-price="5499"
-                    >
-                    <span class="package-card">
-                        <strong>Couple</strong>
-                        <span>₹5,499</span>
-                        <span>Per Couple</span>
-                    </span>
-                </label>
-
-                <label class="package-option">
-                    <input
-                        type="radio"
-                        name="package"
-                        value="couple_stay"
-                        data-price="10999"
-                    >
-                    <span class="package-card">
-                        <strong>Couple with Stay</strong>
-                        <span>₹10,999</span>
-                        <span>Per Couple / Day</span>
-                    </span>
-                </label>
-
+            <!-- 4. Package Selection -->
+            <div class="section-header">
+                <span class="section-number">2</span>
+                <h2>Choose Your Event Package</h2>
             </div>
 
-            <!-- Stay dates: only shown for Couple with Stay -->
-            <div id="stayFields" class="stay-fields hidden">
-
-                <h3>Stay Details</h3>
-
-                <div class="date-grid">
-
-                    <div class="field" style="margin-bottom:0;">
-                        <label for="checkin">
-                            Check-in Date <span class="required">*</span>
-                        </label>
-                        <input
-                            type="date"
-                            id="checkin"
-                            name="checkin"
-                        >
-                    </div>
-
-                    <div class="field" style="margin-bottom:0;">
-                        <label for="checkout">
-                            Check-out Date <span class="required">*</span>
-                        </label>
-                        <input
-                            type="date"
-                            id="checkout"
-                            name="checkout"
-                        >
-                    </div>
-
+            <div id="packagesContainer" class="packages-list">
+                <!-- Dynamically populated from /api/packages with fallback -->
+                <div class="package-loading" style="padding:15px; color:var(--text-muted);">
+                    Loading available packages...
                 </div>
-
-                <p class="price-note" style="color:var(--muted);">
-                    Select your check-in and check-out dates to calculate
-                    the total stay amount.
-                </p>
-
             </div>
 
-            <div class="price-summary">
-
-                <div class="label">TOTAL PACKAGE AMOUNT</div>
-
-                <p class="total" id="totalAmount">Select a package</p>
-
-                <p class="price-note" id="priceNote">
-                    Choose a package to view the amount.
+            <!-- Stay dates fields (revealed if package has stay) -->
+            <div id="stayDatesBox" class="stay-dates-container">
+                <h4 style="font-size:14px; font-weight:700; margin-bottom:12px; color:var(--brand-dark);">
+                    🏨 Stay Package Details
+                </h4>
+                <div class="form-grid two-cols">
+                    <div class="field-group">
+                        <label class="field-label" for="checkin">Check-in Date <span class="required-mark">*</span></label>
+                        <input type="date" id="checkin" name="checkin" class="input-control">
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label" for="checkout">Check-out Date <span class="required-mark">*</span></label>
+                        <input type="date" id="checkout" name="checkout" class="input-control">
+                    </div>
+                </div>
+                <p id="stayDurationHint" style="font-size:12px; color:var(--text-muted); margin-top:8px;">
+                    Base rate applies per night. Total amount updates automatically.
                 </p>
-
             </div>
 
-            <button type="submit" class="submit-btn">
-                Submit Enquiry
+            <!-- Live Price Summary -->
+            <div class="price-summary-card">
+                <div class="summary-row">
+                    <span>Selected Package:</span>
+                    <strong id="summaryPackageName">Please select a package</strong>
+                </div>
+                <div class="summary-row" id="summaryStayRow" style="display:none;">
+                    <span>Stay Duration:</span>
+                    <strong id="summaryStayDays">1 Night</strong>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-total-label">Total Registration Amount:</span>
+                    <span class="summary-total-price" id="summaryTotalPrice">₹0</span>
+                </div>
+                <div class="summary-notice">
+                    📌 <strong>Note:</strong> Registration reserves your spot. Payment is collected directly by the resort team prior to ticket generation.
+                </div>
+            </div>
+
+            <!-- Submit Button (Duplicate Prevention) -->
+            <button type="submit" id="submitBtn" class="submit-btn">
+                <span>Complete Registration & Get Confirmation</span>
             </button>
 
-            <p id="formMessage" class="form-message" role="status" aria-live="polite" hidden></p>
-
-            <p class="footer-note">
-                Your enquiry will be subject to confirmation by the resort.
-            </p>
+            <div id="formAlert" class="form-alert" role="alert"></div>
 
         </form>
-
     </div>
+
+    <!-- 1. Footer: Resort Details & QR Code -->
+    <footer class="resort-footer">
+        <div class="footer-grid">
+
+            <div class="footer-qr-col">
+                <img src="image/siteqr.png" onerror="this.src='images/siteqr.png'" alt="Lords Sahyadri Resort Website QR" class="footer-qr-img">
+                <span class="qr-caption">Scan to Visit Official Website</span>
+            </div>
+
+            <div class="footer-info-col">
+                <h4>LORDS SAHYADRI RESORT</h4>
+
+                <div class="contact-item">
+                    <span>🌐</span>
+                    <div>
+                        <a href="https://sahyadriresort.com" target="_blank" rel="noopener">sahyadriresort.com</a>
+                    </div>
+                </div>
+
+                <div class="contact-item">
+                    <span>📞</span>
+                    <div>
+                        <a href="tel:+917377734777">+91 73777 34777</a> &bull;
+                        <a href="tel:+919036854888">+91 90368 54888</a>
+                    </div>
+                </div>
+
+                <div class="contact-item">
+                    <span>✉️</span>
+                    <div>
+                        <a href="mailto:gmlsrs@lordshotels.com">gmlsrs@lordshotels.com</a>
+                    </div>
+                </div>
+
+                <div class="contact-item">
+                    <span>📍</span>
+                    <div>
+                        Byrapura Village, Sagara Taluk, Shivamogga District, Karnataka 577412
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="footer-bottom">
+            &copy; 2026 Lords Sahyadri Resort. All rights reserved. &bull; New Year's Eve Gala Celebration
+        </div>
+    </footer>
 
 </div>
 
+<!-- 6. Confirmation Popup (Modal) -->
+<div id="confirmationModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+
+        <div class="modal-header">
+            <span class="success-icon">🎉</span>
+            <h3 id="modalTitle">Registration Received!</h3>
+            <p>Your New Year's Eve enquiry has been submitted</p>
+        </div>
+
+        <div class="modal-body">
+
+            <div class="ref-badge-card">
+                <div class="ref-label">Booking Reference Number</div>
+                <div id="modalRefNumber" class="ref-code">LSR-2026-00000</div>
+                <div class="status-pending-pill">Registration Status: PAYMENT PENDING</div>
+            </div>
+
+            <!-- Important notice as required in Requirement 8 -->
+            <div class="modal-disclaimer">
+                <strong>IMPORTANT:</strong> This is a <u>registration confirmation only</u>, NOT the final entry ticket. Entry passes will be issued upon payment verification with the resort team.
+            </div>
+
+            <!-- Guest and booking details -->
+            <div class="details-grid">
+                <div>
+                    <div class="detail-item-label">Guest Name</div>
+                    <div id="modalGuestName" class="detail-item-value">-</div>
+                </div>
+                <div>
+                    <div class="detail-item-label">WhatsApp Number</div>
+                    <div id="modalWhatsApp" class="detail-item-value">-</div>
+                </div>
+                <div>
+                    <div class="detail-item-label">Email Address</div>
+                    <div id="modalEmail" class="detail-item-value">-</div>
+                </div>
+                <div>
+                    <div class="detail-item-label">Date of Birth (Age)</div>
+                    <div id="modalDobAge" class="detail-item-value">-</div>
+                </div>
+                <div id="modalAnniversaryWrapper">
+                    <div class="detail-item-label">Anniversary Date</div>
+                    <div id="modalAnniversary" class="detail-item-value">Not Provided</div>
+                </div>
+                <div>
+                    <div class="detail-item-label">Selected Package</div>
+                    <div id="modalPackageName" class="detail-item-value">-</div>
+                </div>
+                <div id="modalStayDatesWrapper" style="display:none;">
+                    <div class="detail-item-label">Stay Duration</div>
+                    <div id="modalStayDates" class="detail-item-value">-</div>
+                </div>
+                <div>
+                    <div class="detail-item-label">Total Amount Due</div>
+                    <div id="modalTotalAmount" class="detail-item-value" style="color:var(--brand-gold); font-size:16px;">-</div>
+                </div>
+            </div>
+
+            <!-- 7. Automatic PDF Download with 3-second countdown & cancel button -->
+            <div id="countdownBox" class="countdown-box">
+                <div id="countdownTitle" class="countdown-title">
+                    📥 Auto-downloading confirmation PDF in <strong id="countdownSeconds">3</strong>s...
+                </div>
+                <div class="countdown-bar-wrap">
+                    <div id="countdownProgressBar" class="countdown-bar"></div>
+                </div>
+                <button type="button" id="cancelDownloadBtn" class="cancel-download-btn">
+                    Cancel Auto-Download
+                </button>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" id="manualDownloadBtn" class="modal-download-btn">
+                    <span>📄 Download Confirmation PDF</span>
+                </button>
+                <button type="button" id="closeModalBtn" class="modal-close-btn">
+                    Close
+                </button>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
 <script>
-const PRICE_STAG = 2999;
-const PRICE_COUPLE = 5499;
-const PRICE_COUPLE_STAY = 10999;
+// =========================================
+// STATE & PACKAGES MANAGEMENT
+// =========================================
+let packages = [
+    { code: "stag", name: "Stag Entry", price: 2999, description: "Single entry with gala dinner & live DJ entertainment", has_stay: 0 },
+    { code: "couple", name: "Couple Entry", price: 5499, description: "Couple entry with gala buffet & live DJ celebration", has_stay: 0 },
+    { code: "couple_stay", name: "Couple with Stay", price: 10999, description: "Couple entry, luxury room stay, gala dinner & breakfast", has_stay: 1 }
+];
 
-const bookingForm = document.getElementById("bookingForm");
-const stayFields = document.getElementById("stayFields");
-const checkin = document.getElementById("checkin");
-const checkout = document.getElementById("checkout");
-const totalAmount = document.getElementById("totalAmount");
-const priceNote = document.getElementById("priceNote");
+let selectedPackageCode = "couple";
+let confirmedBookingData = null;
+let countdownTimer = null;
+let countdownInterval = null;
+let isDownloadCancelled = false;
+let isSubmitting = false;
 
-const dob = document.getElementById("dob");
-const anniversary = document.getElementById("anniversary");
+// DOM Elements
+const registrationForm = document.getElementById("registrationForm");
+const fullNameInput = document.getElementById("fullName");
+const whatsappInput = document.getElementById("whatsapp");
+const whatsappHint = document.getElementById("whatsappHint");
+const emailInput = document.getElementById("email");
+const dobInput = document.getElementById("dob");
+const ageInput = document.getElementById("age");
+const anniversaryInput = document.getElementById("anniversary");
+const packagesContainer = document.getElementById("packagesContainer");
+const stayDatesBox = document.getElementById("stayDatesBox");
+const checkinInput = document.getElementById("checkin");
+const checkoutInput = document.getElementById("checkout");
+const summaryPackageName = document.getElementById("summaryPackageName");
+const summaryStayRow = document.getElementById("summaryStayRow");
+const summaryStayDays = document.getElementById("summaryStayDays");
+const summaryTotalPrice = document.getElementById("summaryTotalPrice");
+const submitBtn = document.getElementById("submitBtn");
+const formAlert = document.getElementById("formAlert");
 
-const today = new Date();
-const todayString = [
-    today.getFullYear(),
-    String(today.getMonth() + 1).padStart(2, "0"),
-    String(today.getDate()).padStart(2, "0")
-].join("-");
+// Modal Elements
+const confirmationModal = document.getElementById("confirmationModal");
+const modalRefNumber = document.getElementById("modalRefNumber");
+const modalGuestName = document.getElementById("modalGuestName");
+const modalWhatsApp = document.getElementById("modalWhatsApp");
+const modalEmail = document.getElementById("modalEmail");
+const modalDobAge = document.getElementById("modalDobAge");
+const modalAnniversary = document.getElementById("modalAnniversary");
+const modalAnniversaryWrapper = document.getElementById("modalAnniversaryWrapper");
+const modalPackageName = document.getElementById("modalPackageName");
+const modalStayDates = document.getElementById("modalStayDates");
+const modalStayDatesWrapper = document.getElementById("modalStayDatesWrapper");
+const modalTotalAmount = document.getElementById("modalTotalAmount");
+const countdownBox = document.getElementById("countdownBox");
+const countdownTitle = document.getElementById("countdownTitle");
+const countdownSecondsEl = document.getElementById("countdownSeconds");
+const countdownProgressBar = document.getElementById("countdownProgressBar");
+const cancelDownloadBtn = document.getElementById("cancelDownloadBtn");
+const manualDownloadBtn = document.getElementById("manualDownloadBtn");
+const closeModalBtn = document.getElementById("closeModalBtn");
 
-dob.max = todayString;
-anniversary.max = todayString;
-checkin.min = todayString;
-checkout.min = todayString;
-
-function formatCurrency(amount) {
+// Format currency
+function formatCurrency(num) {
     return new Intl.NumberFormat("en-IN", {
         style: "currency",
         currency: "INR",
         maximumFractionDigits: 0
-    }).format(amount);
+    }).format(num);
 }
 
-function getStayDays(startDate, endDate) {
-    if (!startDate || !endDate) {
-        return 0;
+// Set Date Constraints
+const today = new Date();
+const todayString = today.toISOString().split("T")[0];
+dobInput.max = todayString;
+if (anniversaryInput) anniversaryInput.max = todayString;
+checkinInput.min = todayString;
+checkoutInput.min = todayString;
+
+// =========================================
+// 2. AGE AUTO-CALCULATION FROM DOB
+// =========================================
+function calculateAgeFromDob(dobString) {
+    if (!dobString) return null;
+    const birthDate = new Date(dobString);
+    const now = new Date();
+    let age = now.getFullYear() - birthDate.getFullYear();
+    const monthDiff = now.getMonth() - birthDate.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < birthDate.getDate())) {
+        age--;
     }
-
-    const startParts = startDate.split("-").map(Number);
-    const endParts = endDate.split("-").map(Number);
-
-    const start = Date.UTC(
-        startParts[0],
-        startParts[1] - 1,
-        startParts[2]
-    );
-
-    const end = Date.UTC(
-        endParts[0],
-        endParts[1] - 1,
-        endParts[2]
-    );
-
-    return Math.round((end - start) / 86400000);
+    return age;
 }
 
-function updateCheckoutMinimum() {
-    if (checkin.value) {
-        const nextDay = new Date(checkin.value + "T00:00:00");
-        nextDay.setDate(nextDay.getDate() + 1);
+dobInput.addEventListener("change", () => {
+    const calculatedAge = calculateAgeFromDob(dobInput.value);
+    if (calculatedAge !== null && calculatedAge >= 0) {
+        ageInput.value = calculatedAge;
+    }
+});
 
-        const minCheckout = [
-            nextDay.getFullYear(),
-            String(nextDay.getMonth() + 1).padStart(2, "0"),
-            String(nextDay.getDate()).padStart(2, "0")
-        ].join("-");
+// =========================================
+// 3. WHATSAPP NUMBER VALIDATION
+// Accept digits 0-9 only, exactly 10 digits
+// =========================================
+whatsappInput.addEventListener("input", () => {
+    // Strip non-digits
+    const clean = whatsappInput.value.replace(/\D/g, "").slice(0, 10);
+    whatsappInput.value = clean;
 
-        checkout.min = minCheckout;
-
-        if (checkout.value && checkout.value <= checkin.value) {
-            checkout.value = "";
-        }
+    if (clean.length === 10) {
+        whatsappHint.textContent = "✓ Valid 10-digit WhatsApp number";
+        whatsappHint.className = "field-hint";
+        whatsappHint.style.color = "var(--success-text)";
+    } else if (clean.length > 0) {
+        whatsappHint.textContent = `${clean.length}/10 digits entered (digits 0–9 only)`;
+        whatsappHint.className = "field-hint error";
+        whatsappHint.style.color = "var(--error-text)";
     } else {
-        checkout.min = todayString;
+        whatsappHint.textContent = "Accepts digits 0–9 only. Exactly 10 digits.";
+        whatsappHint.className = "field-hint";
+        whatsappHint.style.color = "var(--text-muted)";
+    }
+});
+
+// =========================================
+// 4. PACKAGE SELECTION & DYNAMIC LOADING
+// =========================================
+function renderPackageCards() {
+    packagesContainer.innerHTML = "";
+    packages.forEach((pkg) => {
+        const option = document.createElement("label");
+        option.className = "package-card-option";
+
+        const isChecked = pkg.code === selectedPackageCode;
+
+        option.innerHTML = `
+            <input type="radio" name="package" value="${pkg.code}" ${isChecked ? "checked" : ""}>
+            <div class="package-card">
+                <div>
+                    <div class="package-header">
+                        <span class="package-title">${pkg.name}</span>
+                        <div class="radio-check"></div>
+                    </div>
+                    <p class="package-desc">${pkg.description || ""}</p>
+                </div>
+                <div class="package-price-wrap">
+                    <span class="package-price">${formatCurrency(pkg.price)}</span>
+                    <span class="package-price-sub">${pkg.has_stay ? "/ night" : "total"}</span>
+                </div>
+            </div>
+        `;
+
+        option.querySelector("input").addEventListener("change", () => {
+            selectedPackageCode = pkg.code;
+            updatePricingAndStay();
+        });
+
+        packagesContainer.appendChild(option);
+    });
+}
+
+function calculateStayNights(startStr, endStr) {
+    if (!startStr || !endStr) return 1;
+    const start = new Date(startStr);
+    const end = new Date(endStr);
+    const diffTime = end - start;
+    const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+    return diffDays > 0 ? diffDays : 1;
+}
+
+function updatePricingAndStay() {
+    const pkg = packages.find(p => p.code === selectedPackageCode) || packages[0];
+    if (!pkg) return;
+
+    summaryPackageName.textContent = pkg.name;
+
+    if (pkg.has_stay) {
+        stayDatesBox.classList.add("active");
+        checkinInput.required = true;
+        checkoutInput.required = true;
+
+        if (checkinInput.value) {
+            const nextDay = new Date(checkinInput.value);
+            nextDay.setDate(nextDay.getDate() + 1);
+            checkoutInput.min = nextDay.toISOString().split("T")[0];
+        }
+
+        const nights = calculateStayNights(checkinInput.value, checkoutInput.value);
+        summaryStayRow.style.display = "flex";
+        summaryStayDays.textContent = `${nights} Night${nights > 1 ? "s" : ""}`;
+
+        const total = pkg.price * nights;
+        summaryTotalPrice.textContent = formatCurrency(total);
+    } else {
+        stayDatesBox.classList.remove("active");
+        checkinInput.required = false;
+        checkoutInput.required = false;
+        summaryStayRow.style.display = "none";
+        summaryTotalPrice.textContent = formatCurrency(pkg.price);
     }
 }
 
-function updateAmount() {
-    const selectedPackage = document.querySelector(
-        'input[name="package"]:checked'
-    );
+checkinInput.addEventListener("change", () => {
+    if (checkinInput.value && (!checkoutInput.value || checkoutInput.value <= checkinInput.value)) {
+        const nextDay = new Date(checkinInput.value);
+        nextDay.setDate(nextDay.getDate() + 1);
+        checkoutInput.value = nextDay.toISOString().split("T")[0];
+    }
+    updatePricingAndStay();
+});
 
-    if (!selectedPackage) {
-        totalAmount.textContent = "Select a package";
-        priceNote.textContent = "Choose a package to view the amount.";
+checkoutInput.addEventListener("change", updatePricingAndStay);
+
+async function loadPackagesFromServer() {
+    try {
+        const res = await fetch("/api/packages");
+        if (res.ok) {
+            const data = await res.json();
+            if (data.packages && data.packages.length > 0) {
+                packages = data.packages;
+                // keep selection if valid
+                if (!packages.some(p => p.code === selectedPackageCode)) {
+                    selectedPackageCode = packages[0].code;
+                }
+            }
+        }
+    } catch (e) {
+        console.warn("Using local default packages due to network error:", e);
+    }
+    renderPackageCards();
+    updatePricingAndStay();
+}
+
+loadPackagesFromServer();
+
+// =========================================
+// IMAGE PRELOADING FOR PDF GENERATION
+// =========================================
+let preloadedLogoBase64 = null;
+let preloadedQrBase64 = null;
+
+function imageToDataUrl(url, format = "image/png") {
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+            try {
+                const canvas = document.createElement("canvas");
+                canvas.width = img.naturalWidth || img.width;
+                canvas.height = img.naturalHeight || img.height;
+                const ctx = canvas.getContext("2d");
+                ctx.drawImage(img, 0, 0);
+                resolve(canvas.toDataURL(format));
+            } catch (err) {
+                resolve(null);
+            }
+        };
+        img.onerror = () => resolve(null);
+        img.src = url;
+    });
+}
+
+// Preload both images on startup
+imageToDataUrl("image/logo.jpeg", "image/jpeg").then((data) => {
+    preloadedLogoBase64 = data;
+    if (!preloadedLogoBase64) {
+        imageToDataUrl("images/logo.jpeg", "image/jpeg").then((d) => {
+            preloadedLogoBase64 = d;
+        });
+    }
+});
+
+imageToDataUrl("image/siteqr.png", "image/png").then((data) => {
+    preloadedQrBase64 = data;
+    if (!preloadedQrBase64) {
+        imageToDataUrl("images/siteqr.png", "image/png").then((d) => {
+            preloadedQrBase64 = d;
+        });
+    }
+});
+
+function showPdfLoadError() {
+    const existing = document.getElementById("pdfErrorModal");
+    if (existing) { existing.classList.add("active"); return; }
+    const modal = document.createElement("div");
+    modal.id = "pdfErrorModal";
+    modal.style.cssText = "position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:2000;padding:16px;";
+    modal.innerHTML = `
+      <div style="background:#fff;max-width:420px;width:100%;border-radius:16px;padding:22px 20px;box-shadow:0 20px 50px rgba(0,0,0,.2);font-family:Inter,system-ui,sans-serif;text-align:center;">
+        <div style="width:44px;height:44px;margin:0 auto 12px;border-radius:12px;background:#fee2e2;color:#dc2626;display:flex;align-items:center;justify-content:center;font-weight:800;">!</div>
+        <h3 style="margin:0 0 8px;font-size:20px;color:#1f2937;font-family:Playfair Display,serif;">PDF not ready</h3>
+        <p style="margin:0 0 16px;color:#6b7280;font-size:14px;line-height:1.6;">The PDF generator is still loading. Please try again in a moment.</p>
+        <button id="pdfErrorOkBtn" style="border:none;background:#b8860b;color:#fff;padding:10px 18px;border-radius:10px;font-weight:700;cursor:pointer;min-width:120px;">OK</button>
+      </div>`;
+    modal.addEventListener("click", (e) => { if (e.target === modal) modal.remove(); });
+    document.body.appendChild(modal);
+    modal.querySelector("#pdfErrorOkBtn").addEventListener("click", () => modal.remove());
+}
+
+// =========================================
+// 8. CONFIRMATION PDF GENERATION (jsPDF)
+// =========================================
+async function generateConfirmationPDF(booking) {
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+        showPdfLoadError();
         return;
     }
 
-    if (selectedPackage.value === "stag") {
-        totalAmount.textContent = formatCurrency(PRICE_STAG);
-        priceNote.textContent = "Fixed price per person.";
-        return;
+    // Ensure images are resolved
+    if (!preloadedLogoBase64) {
+        preloadedLogoBase64 = await imageToDataUrl("image/logo.jpeg", "image/jpeg");
+    }
+    if (!preloadedQrBase64) {
+        preloadedQrBase64 = await imageToDataUrl("image/siteqr.png", "image/png");
     }
 
-    if (selectedPackage.value === "couple") {
-        totalAmount.textContent = formatCurrency(PRICE_COUPLE);
-        priceNote.textContent = "Fixed price per couple.";
-        return;
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: "a4"
+    });
+
+    const pageWidth = doc.internal.pageSize.getWidth(); // 210mm
+    const margin = 16;
+    const contentWidth = pageWidth - (margin * 2);
+
+    // 1. Top Header Banner
+    const headerHeight = 42;
+    doc.setFillColor(26, 22, 8); // #1A1608
+    doc.rect(0, 0, pageWidth, headerHeight, "F");
+
+    doc.setFillColor(138, 109, 50); // Gold accent line
+    doc.rect(0, headerHeight, pageWidth, 2.5, "F");
+
+    // Resort Logo in the Header
+    if (preloadedLogoBase64) {
+        try {
+            doc.setFillColor(255, 255, 255);
+            doc.roundedRect(margin, 6, 30, 30, 2, 2, "F");
+            doc.addImage(preloadedLogoBase64, "JPEG", margin + 1.5, 7.5, 27, 27 * (493 / 532));
+        } catch (e) {
+            console.warn("Could not render logo in PDF header:", e);
+        }
     }
 
-    if (selectedPackage.value === "couple_stay") {
-        const days = getStayDays(checkin.value, checkout.value);
+    const headerTextX = preloadedLogoBase64 ? margin + 34 : margin;
+    doc.setTextColor(248, 237, 219);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(15);
+    doc.text("LORDS SAHYADRI RESORT", headerTextX, 16);
 
-        if (days <= 0) {
-            totalAmount.textContent = formatCurrency(PRICE_COUPLE_STAY);
-            priceNote.textContent =
-                "Base price per day. Select valid stay dates for the total amount.";
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.setTextColor(230, 220, 200);
+    doc.text("NEW YEAR'S EVE GALA CELEBRATION 2027", headerTextX, 23);
+
+    doc.setFontSize(8.5);
+    doc.text("Event Date: 31st December 2026 | 7:00 PM Onwards", headerTextX, 30);
+
+    // 2. Document Title
+    let y = 54;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.setTextColor(26, 22, 8);
+    doc.text("REGISTRATION CONFIRMATION", margin, y);
+
+    y += 8;
+    // 3. Reference & Status Box
+    doc.setFillColor(248, 237, 219);
+    doc.setDrawColor(216, 201, 173);
+    doc.roundedRect(margin, y, contentWidth, 20, 2, 2, "FD");
+
+    doc.setFontSize(9.5);
+    doc.setTextColor(117, 109, 91);
+    doc.text("BOOKING REFERENCE NUMBER", margin + 6, y + 7.5);
+
+    doc.setFontSize(14);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(138, 109, 50);
+    doc.text(booking.ref_number || "LSR-2026-PENDING", margin + 6, y + 15.5);
+
+    // Status Pill on right
+    doc.setFillColor(254, 243, 199);
+    doc.setDrawColor(245, 158, 11);
+    doc.roundedRect(pageWidth - margin - 64, y + 4.5, 58, 11, 2, 2, "FD");
+
+    doc.setFontSize(8.5);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(180, 83, 9);
+    doc.text("PAYMENT PENDING", pageWidth - margin - 35, y + 11.5, { align: "center" });
+
+    // 4. IMPORTANT DISCLAIMER BANNER (Requirement 8)
+    y += 25;
+    doc.setFillColor(254, 242, 242);
+    doc.setDrawColor(239, 68, 68);
+    doc.roundedRect(margin, y, contentWidth, 16, 2, 2, "FD");
+
+    doc.setFontSize(8.5);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(185, 28, 28);
+    doc.text("IMPORTANT: THIS IS ONLY A REGISTRATION CONFIRMATION, NOT AN ENTRY TICKET.", margin + 5, y + 6);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(120, 30, 30);
+    doc.text("This document confirms your booking enquiry. Official E-Tickets will be issued upon payment verification.", margin + 5, y + 11.5);
+
+    // 5. Section: Guest Details
+    y += 21;
+    doc.setFillColor(26, 22, 8);
+    doc.rect(margin, y, contentWidth, 7, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9.5);
+    doc.setTextColor(255, 255, 255);
+    doc.text("GUEST REGISTRATION DETAILS", margin + 4, y + 5);
+
+    y += 7;
+    doc.setDrawColor(216, 201, 173);
+    doc.setFillColor(255, 255, 255);
+    doc.rect(margin, y, contentWidth, 40, "FD");
+
+    const guestFields = [
+        ["Guest Full Name", booking.full_name || "-"],
+        ["WhatsApp Number", "+91 " + (booking.whatsapp || "-")],
+        ["Email Address", booking.email || "-"],
+        ["Date of Birth (Age)", `${booking.dob || "-"} (${booking.age || "-"} Years)`],
+        ["Anniversary Date", booking.anniversary || "Not Provided"],
+        ["Registration Date", new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })]
+    ];
+
+    doc.setFontSize(9);
+    let rowY = y + 6;
+    guestFields.forEach(([label, val], idx) => {
+        const colX = idx % 2 === 0 ? margin + 6 : margin + (contentWidth / 2) + 4;
+        if (idx % 2 === 0 && idx !== 0) rowY += 12;
+
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(117, 109, 91);
+        doc.text(label + ":", colX, rowY);
+
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(41, 35, 19);
+        doc.text(String(val), colX, rowY + 5);
+    });
+
+    // 6. Section: Package & Pricing
+    y += 45;
+    doc.setFillColor(26, 22, 8);
+    doc.rect(margin, y, contentWidth, 7, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9.5);
+    doc.setTextColor(255, 255, 255);
+    doc.text("PACKAGE & PAYMENT SUMMARY", margin + 4, y + 5);
+
+    y += 7;
+    doc.setFillColor(255, 255, 255);
+    doc.rect(margin, y, contentWidth, 32, "FD");
+
+    doc.setFontSize(9);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(117, 109, 91);
+    doc.text("Selected Event Package:", margin + 6, y + 7);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(41, 35, 19);
+    doc.text(booking.package_name || booking.package || "-", margin + 6, y + 13);
+
+    if (booking.checkin && booking.checkout) {
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(117, 109, 91);
+        doc.text("Stay Duration:", margin + 6, y + 19);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(41, 35, 19);
+        doc.text(`${booking.checkin} to ${booking.checkout} (${booking.stay_days || 1} Night(s))`, margin + 6, y + 25);
+    }
+
+    // Price Box on right
+    doc.setFillColor(248, 237, 219);
+    doc.roundedRect(pageWidth - margin - 58, y + 5, 52, 22, 2, 2, "FD");
+
+    doc.setFontSize(8.5);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(117, 109, 91);
+    doc.text("TOTAL AMOUNT", pageWidth - margin - 32, y + 11, { align: "center" });
+
+    doc.setFontSize(13);
+    doc.setTextColor(138, 109, 50);
+    doc.text(`INR ${Number(booking.total_amount || 0).toLocaleString("en-IN")}`, pageWidth - margin - 32, y + 19, { align: "center" });
+
+    // 7. Resort Contact Details & Location with siteqr.png (Requirement)
+    y += 37;
+    const contactBoxHeight = 40;
+    doc.setFillColor(248, 237, 219);
+    doc.roundedRect(margin, y, contentWidth, contactBoxHeight, 2, 2, "FD");
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9.5);
+    doc.setTextColor(138, 109, 50);
+    doc.text("RESORT CONTACT & LOCATION", margin + 6, y + 7);
+
+    doc.setFontSize(8);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(41, 35, 19);
+    doc.text("Website: sahyadriresort.com", margin + 6, y + 14);
+    doc.text("Contact Numbers: +91 73777 34777 / +91 90368 54888", margin + 6, y + 20);
+    doc.text("Email: gmlsrs@lordshotels.com", margin + 6, y + 26);
+    doc.text("Address: Byrapura Village, Sagara Taluk, Shivamogga, Karnataka 577412", margin + 6, y + 32);
+
+    // Site QR code inside RESORT CONTACT & LOCATION box
+    if (preloadedQrBase64) {
+        try {
+            const qrBoxSize = 28;
+            const qrX = pageWidth - margin - qrBoxSize - 6;
+            const qrY = y + 5;
+
+            doc.setFillColor(255, 255, 255);
+            doc.setDrawColor(216, 201, 173);
+            doc.roundedRect(qrX, qrY, qrBoxSize, qrBoxSize, 1.5, 1.5, "FD");
+            doc.addImage(preloadedQrBase64, "PNG", qrX + 1.5, qrY + 1.5, qrBoxSize - 3, qrBoxSize - 3);
+
+            doc.setFontSize(7);
+            doc.setFont("helvetica", "bold");
+            doc.setTextColor(117, 109, 91);
+            doc.text("sahyadriresort.com", qrX + (qrBoxSize / 2), qrY + qrBoxSize + 4, { align: "center" });
+        } catch (e) {
+            console.warn("Could not render QR code in PDF:", e);
+        }
+    }
+
+    // 8. Bottom Footer Bar
+    doc.setFillColor(26, 22, 8);
+    doc.rect(0, 285, pageWidth, 12, "F");
+    doc.setFontSize(7.5);
+    doc.setTextColor(216, 201, 173);
+    doc.text("Lords Sahyadri Resort © 2026. All rights reserved. • This is a registration confirmation, NOT an entry ticket.", pageWidth / 2, 292, { align: "center" });
+
+    const fileName = `Registration_Confirmation_${booking.ref_number || "LSR"}.pdf`;
+    doc.save(fileName);
+}
+
+// =========================================
+// 7. CONFIRMATION POPUP & COUNTDOWN LOGIC
+// =========================================
+function showConfirmationPopup(booking) {
+    confirmedBookingData = booking;
+    isDownloadCancelled = false;
+
+    // Fill Modal Data
+    modalRefNumber.textContent = booking.ref_number || "LSR-2026-PENDING";
+    modalGuestName.textContent = booking.full_name || "-";
+    modalWhatsApp.textContent = "+91 " + (booking.whatsapp || "-");
+    modalEmail.textContent = booking.email || "-";
+    modalDobAge.textContent = `${booking.dob || "-"} (${booking.age || "-"} Years)`;
+
+    if (booking.anniversary) {
+        modalAnniversary.textContent = booking.anniversary;
+        modalAnniversaryWrapper.style.display = "block";
+    } else {
+        modalAnniversaryWrapper.style.display = "none";
+    }
+
+    modalPackageName.textContent = booking.package_name || booking.package || "-";
+
+    if (booking.checkin && booking.checkout) {
+        modalStayDates.textContent = `${booking.checkin} to ${booking.checkout} (${booking.stay_days || 1} Night(s))`;
+        modalStayDatesWrapper.style.display = "block";
+    } else {
+        modalStayDatesWrapper.style.display = "none";
+    }
+
+    modalTotalAmount.textContent = formatCurrency(booking.total_amount || 0);
+
+    // Reset countdown box
+    countdownBox.style.display = "block";
+    countdownProgressBar.style.width = "100%";
+    countdownTitle.innerHTML = '📥 Auto-downloading confirmation PDF in <strong id="countdownSeconds">3</strong>s...';
+    cancelDownloadBtn.style.display = "inline-block";
+
+    // Show modal
+    confirmationModal.classList.add("active");
+    document.body.style.overflow = "hidden";
+
+    // Start 3-second visible countdown
+    let secondsLeft = 3;
+    const totalDuration = 3000;
+    const startTime = Date.now();
+
+    clearInterval(countdownInterval);
+    clearTimeout(countdownTimer);
+
+    countdownInterval = setInterval(() => {
+        if (isDownloadCancelled) {
+            clearInterval(countdownInterval);
             return;
         }
 
-        const amount = PRICE_COUPLE_STAY * days;
+        const elapsed = Date.now() - startTime;
+        const progress = Math.max(0, 100 - (elapsed / totalDuration * 100));
+        countdownProgressBar.style.width = `${progress}%`;
 
-        totalAmount.textContent = formatCurrency(amount);
-        priceNote.textContent =
-            formatCurrency(PRICE_COUPLE_STAY) +
-            " × " + days +
-            (days === 1 ? " day" : " days") +
-            " per couple.";
-    }
+        const remainingSec = Math.max(0, Math.ceil((totalDuration - elapsed) / 1000));
+        const secEl = document.getElementById("countdownSeconds");
+        if (secEl) secEl.textContent = remainingSec;
+
+        if (elapsed >= totalDuration) {
+            clearInterval(countdownInterval);
+            if (!isDownloadCancelled) {
+                countdownProgressBar.style.width = "0%";
+                countdownTitle.innerHTML = "✅ <strong>PDF downloaded successfully!</strong>";
+                cancelDownloadBtn.style.display = "none";
+                generateConfirmationPDF(confirmedBookingData);
+            }
+        }
+    }, 100);
 }
 
-function updatePackage() {
-    const selectedPackage = document.querySelector(
-        'input[name="package"]:checked'
-    );
+// Cancel Auto-Download (Requirement 7)
+cancelDownloadBtn.addEventListener("click", () => {
+    isDownloadCancelled = true;
+    clearInterval(countdownInterval);
+    clearTimeout(countdownTimer);
+    countdownProgressBar.style.width = "0%";
+    countdownTitle.innerHTML = "⏸️ <em>Auto-download cancelled. You can download manually anytime below.</em>";
+    cancelDownloadBtn.style.display = "none";
+});
 
-    const isStayPackage =
-        selectedPackage &&
-        selectedPackage.value === "couple_stay";
-
-    stayFields.classList.toggle("hidden", !isStayPackage);
-
-    checkin.required = Boolean(isStayPackage);
-    checkout.required = Boolean(isStayPackage);
-
-    if (!isStayPackage) {
-        checkin.value = "";
-        checkout.value = "";
-        checkout.min = todayString;
+// Manual Download PDF (Requirement 7)
+// Re-downloading does NOT create another booking
+manualDownloadBtn.addEventListener("click", () => {
+    if (confirmedBookingData) {
+        generateConfirmationPDF(confirmedBookingData);
     }
-
-    updateAmount();
-}
-
-document.querySelectorAll('input[name="package"]').forEach((radio) => {
-    radio.addEventListener("change", updatePackage);
 });
 
-checkin.addEventListener("change", () => {
-    updateCheckoutMinimum();
-    updateAmount();
+// Close Modal
+closeModalBtn.addEventListener("click", () => {
+    confirmationModal.classList.remove("active");
+    document.body.style.overflow = "";
+    clearInterval(countdownInterval);
+    clearTimeout(countdownTimer);
 });
 
-checkout.addEventListener("change", updateAmount);
+confirmationModal.addEventListener("click", (e) => {
+    if (e.target === confirmationModal) {
+        confirmationModal.classList.remove("active");
+        document.body.style.overflow = "";
+        clearInterval(countdownInterval);
+        clearTimeout(countdownTimer);
+    }
+});
 
-const formMessage = document.getElementById("formMessage");
-const submitButton = bookingForm.querySelector('button[type="submit"]');
+// =========================================
+// 5. FORM SUBMISSION & DUPLICATE GUARD
+// =========================================
+registrationForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
 
-bookingForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
+    if (isSubmitting) return;
 
-    if (!bookingForm.reportValidity()) {
+    formAlert.style.display = "none";
+
+    // Validate Full Name
+    const fullName = fullNameInput.value.trim();
+    if (!fullName) {
+        showFormError("Please enter your full name.");
+        fullNameInput.focus();
         return;
     }
 
-    const selectedPackage = document.querySelector(
-        'input[name="package"]:checked'
-    );
-
-    if (
-        selectedPackage &&
-        selectedPackage.value === "couple_stay" &&
-        getStayDays(checkin.value, checkout.value) <= 0
-    ) {
-        formMessage.textContent =
-            "Please select a valid check-in and check-out date.";
-        formMessage.className = "form-message error";
-        formMessage.hidden = false;
+    // Validate WhatsApp: exactly 10 digits
+    const whatsapp = whatsappInput.value.trim();
+    if (!/^\d{10}$/.test(whatsapp)) {
+        showFormError("WhatsApp number must be exactly 10 digits (digits 0–9 only).");
+        whatsappInput.focus();
         return;
     }
 
-    const bookingData = {
-        fullName: document.getElementById("fullName").value.trim(),
-        whatsapp: document.getElementById("whatsapp").value.trim(),
-        age: document.getElementById("age").value,
-        dob: dob.value,
-        anniversary: anniversary.value,
-        package: selectedPackage.value,
-        checkin: selectedPackage.value === "couple_stay" ? checkin.value : "",
-        checkout: selectedPackage.value === "couple_stay" ? checkout.value : ""
+    // Validate Email
+    const email = emailInput.value.trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showFormError("Please enter a valid email address.");
+        emailInput.focus();
+        return;
+    }
+
+    // Validate DOB & Age
+    const dob = dobInput.value;
+    if (!dob) {
+        showFormError("Please select your Date of Birth.");
+        dobInput.focus();
+        return;
+    }
+
+    const age = Number(ageInput.value);
+    if (!Number.isInteger(age) || age < 18 || age > 120) {
+        showFormError("Guest must be at least 18 years of age.");
+        ageInput.focus();
+        return;
+    }
+
+    // Validate Package
+    const pkg = packages.find(p => p.code === selectedPackageCode);
+    if (!pkg) {
+        showFormError("Please select an event package.");
+        return;
+    }
+
+    // Validate Stay dates if required
+    let checkin = "";
+    let checkout = "";
+    if (pkg.has_stay) {
+        checkin = checkinInput.value;
+        checkout = checkoutInput.value;
+        if (!checkin || !checkout) {
+            showFormError("Please select check-in and check-out dates for your stay package.");
+            return;
+        }
+        if (checkout <= checkin) {
+            showFormError("Check-out date must be after check-in date.");
+            return;
+        }
+    }
+
+    // Prevent duplicate submission
+    isSubmitting = true;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = "<span>⏳ Submitting Registration...</span>";
+
+    const payload = {
+        fullName,
+        whatsapp,
+        email,
+        dob,
+        age,
+        anniversary: anniversaryInput.value || null,
+        package: selectedPackageCode,
+        checkin,
+        checkout
     };
-
-    submitButton.disabled = true;
-    submitButton.textContent = "Submitting...";
-    formMessage.hidden = true;
 
     try {
         const response = await fetch("/api/bookings", {
@@ -707,52 +1917,54 @@ bookingForm.addEventListener("submit", async (event) => {
             headers: {
                 "Content-Type": "application/json"
             },
-            body: JSON.stringify(bookingData)
+            body: JSON.stringify(payload)
         });
 
-        const result = await response.json();
+        const data = await response.json();
 
-        if (!response.ok || !result.success) {
-            throw new Error(result.message || "Unable to submit your enquiry.");
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "Failed to submit registration.");
         }
 
-        let successText =
-            `Your enquiry has been submitted successfully. Your booking reference is ${result.referenceNumber}.`;
+        // Show confirmation popup with full booking data (Requirement 6 & 7)
+        showConfirmationPopup(data.booking || {
+            ref_number: data.referenceNumber,
+            full_name: fullName,
+            whatsapp,
+            email,
+            dob,
+            age,
+            anniversary: anniversaryInput.value || null,
+            package: selectedPackageCode,
+            package_name: pkg.name,
+            checkin,
+            checkout,
+            stay_days: calculateStayNights(checkin, checkout),
+            total_amount: data.totalAmount || pkg.price
+        });
 
-        if (result.whatsappSent) {
-            successText += " A WhatsApp confirmation has been sent to your number.";
-        } else if (!result.whatsappConfigured) {
-            successText += " Please save your booking reference. WhatsApp confirmation is not configured yet.";
-        } else {
-            successText += " Your booking is saved, but the WhatsApp confirmation could not be sent. Please save your reference number.";
-        }
-
-        formMessage.textContent = successText;
-        formMessage.className = "form-message success";
-        formMessage.hidden = false;
-
-        submitButton.textContent = "Enquiry Submitted";
+        // Reset form safely
+        registrationForm.reset();
+        selectedPackageCode = "couple";
+        renderPackageCards();
+        updatePricingAndStay();
+        whatsappHint.textContent = "Accepts digits 0–9 only. Exactly 10 digits.";
+        whatsappHint.style.color = "var(--text-muted)";
 
     } catch (error) {
-        formMessage.textContent = error.message || "Something went wrong. Please try again.";
-        formMessage.className = "form-message error";
-        formMessage.hidden = false;
-
-        submitButton.disabled = false;
-        submitButton.textContent = "Submit Enquiry";
+        showFormError(error.message || "Unable to submit registration. Please try again.");
+    } finally {
+        isSubmitting = false;
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = "<span>Complete Registration & Get Confirmation</span>";
     }
 });
 
-// Initial setup
-updatePackage();
-
-// Unregister any stale service workers left from previous projects on this port
-if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.getRegistrations().then((registrations) => {
-        for (const registration of registrations) {
-            registration.unregister();
-        }
-    });
+function showFormError(msg) {
+    formAlert.textContent = msg;
+    formAlert.className = "form-alert error";
+    formAlert.style.display = "block";
+    formAlert.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 </script>
 

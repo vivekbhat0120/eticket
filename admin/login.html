@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,69 +9,138 @@
 </head>
 <body class="login-page">
 
-    <div class="login-card">
+    <div class="login-shell">
+        <div class="login-card">
+            <div class="login-brand">
+                <div class="login-logo-wrap">
+                    <img src="/images/logo.jpeg" alt="Lords Sahyadri Resort" class="login-logo">
+                </div>
+                <p class="login-eyebrow">Lords Sahyadri Resort</p>
+                <h1>Admin Portal</h1>
+                <p class="subtitle">Sign in to manage guest registrations, packages, and bookings.</p>
+            </div>
 
-        <img src="/images/logo.jpeg"
-             alt="Lords Sahyadri Resort"
-             class="login-logo">
+            <form id="loginForm" class="login-form" novalidate>
+                <div class="field-group">
+                    <label for="username">Username</label>
+                    <div class="input-with-icon">
+                        <span class="input-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 21a8 8 0 0 0-16 0"/>
+                                <circle cx="12" cy="7" r="4"/>
+                            </svg>
+                        </span>
+                        <input id="username" type="text" name="username" placeholder="Enter your username" autocomplete="username" required>
+                    </div>
+                </div>
 
-        <h1>Lords Sahyadri Resort</h1>
-        <p class="subtitle">Admin Login</p>
+                <div class="field-group">
+                    <label for="password">Password</label>
+                    <div class="input-with-icon">
+                        <span class="input-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="11" width="18" height="10" rx="2"/>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                            </svg>
+                        </span>
+                        <input id="password" type="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
+                        <button type="button" id="togglePassword" class="password-toggle" aria-label="Show password" aria-pressed="false">
+                            <svg class="icon-eye" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/>
+                                <circle cx="12" cy="12" r="2.8"/>
+                            </svg>
+                            <svg class="icon-eye-off" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 3l18 18"/>
+                                <path d="M10.58 10.58a2 2 0 1 0 2.83 2.83"/>
+                                <path d="M9.36 5.37A11.4 11.4 0 0 1 12 5c6.5 0 10 7 10 7a17.1 17.1 0 0 1-4.08 4.91M6.61 6.61A17.2 17.2 0 0 0 2 12s3.5 7 10 7a11.4 11.4 0 0 0 5.39-1.33"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
 
-        <form id="loginForm">
-            <label for="username">Username</label>
-            <input id="username" type="text"
-                   placeholder="Enter username"
-                   autocomplete="username" required>
+                <p id="loginMessage" class="form-message" role="alert" aria-live="polite"></p>
 
-            <label for="password">Password</label>
-            <input id="password" type="password"
-                   placeholder="Enter password"
-                   autocomplete="current-password" required>
+                <button type="submit" id="loginButton" class="login-submit-btn">
+                    <span class="btn-text">Sign In to Dashboard</span>
+                    <svg class="btn-arrow" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 12h14"/>
+                        <path d="m12 5 7 7-7 7"/>
+                    </svg>
+                </button>
+            </form>
 
-            <button type="submit" id="loginButton">
-                Login to Dashboard
-            </button>
+            <div class="login-footer-note">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 2 20 6v6c0 5-3.5 7.5-8 10-4.5-2.5-8-5-8-10V6l8-4Z"/>
+                    <path d="m9 12 2 2 4-5"/>
+                </svg>
+                <span>Secure admin access for authorized staff only.</span>
+            </div>
+        </div>
 
-            <p id="loginMessage" role="alert"></p>
-        </form>
+        <p class="login-page-footer">© 2026 Lords Sahyadri Resort. All rights reserved.</p>
     </div>
 
     <script>
         const form = document.getElementById("loginForm");
         const message = document.getElementById("loginMessage");
         const button = document.getElementById("loginButton");
+        const passwordInput = document.getElementById("password");
+        const togglePassword = document.getElementById("togglePassword");
+
+        togglePassword.addEventListener("click", () => {
+            const isHidden = passwordInput.type === "password";
+            passwordInput.type = isHidden ? "text" : "password";
+            togglePassword.setAttribute("aria-pressed", String(isHidden));
+            togglePassword.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
+        });
+
+        function showMessage(text, type = "error") {
+            message.textContent = text;
+            message.className = `form-message ${type} show`;
+        }
+
+        function clearMessage() {
+            message.textContent = "";
+            message.className = "form-message";
+        }
 
         form.addEventListener("submit", async (event) => {
             event.preventDefault();
-            message.textContent = "";
+            clearMessage();
+
+            const username = document.getElementById("username").value.trim();
+            const password = passwordInput.value;
+
+            if (!username || !password) {
+                showMessage("Please enter both username and password.");
+                return;
+            }
+
             button.disabled = true;
-            button.textContent = "Signing in...";
+            button.querySelector(".btn-text").textContent = "Signing in...";
 
             try {
                 const response = await fetch("/api/admin/login", {
                     method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        username: document.getElementById("username").value,
-                        password: document.getElementById("password").value
-                    })
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username, password })
                 });
 
                 const result = await response.json();
 
                 if (!response.ok) {
-                    throw new Error(result.message || "Login failed.");
+                    throw new Error(result.message || "Login failed. Please try again.");
                 }
 
+                showMessage("Login successful. Redirecting...", "success");
                 window.location.href = "/admin/dashboard";
+
             } catch (error) {
-                message.textContent = error.message;
+                showMessage(error.message || "Unable to sign in. Please try again.");
             } finally {
                 button.disabled = false;
-                button.textContent = "Login to Dashboard";
+                button.querySelector(".btn-text").textContent = "Sign In to Dashboard";
             }
         });
     </script>

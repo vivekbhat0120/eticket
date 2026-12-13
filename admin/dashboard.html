@@ -1,117 +1,497 @@
-
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <title>Admin Dashboard | Lords Sahyadri Resort</title>
     <link rel="icon" type="image/jpeg" href="/images/logo.jpeg">
     <link rel="stylesheet" href="/admin/admin.css">
+    <!-- jsPDF for client-side PDF downloads -->
+    <script src="/js/jspdf.umd.min.js"></script>
+    <script>
+    if (!window.jspdf) {
+        document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>');
+    }
+    </script>
 </head>
-<body>
+<body class="admin-body">
 
     <header class="topbar">
-        <div>
-            <h1>Lords Sahyadri Resort</h1>
-            <p>Booking Management Dashboard</p>
-        </div>
+        <div class="topbar-inner">
+            <div class="topbar-brand">
+                <img src="/images/logo.jpeg" alt="Lords Sahyadri Resort" class="topbar-logo">
+                <div class="topbar-brand-text">
+                    <p class="topbar-eyebrow">Lords Sahyadri Resort</p>
+                    <h1>Booking Administration</h1>
+                    <p class="topbar-subtitle">Manage registrations, packages, and guest confirmations</p>
+                </div>
+            </div>
 
-        <button id="logoutButton" class="logout-button">
-            Logout
-        </button>
+            <div class="topbar-actions">
+                <span id="liveBadge" class="live-badge" title="Connecting to live updates...">
+                    <span class="live-dot" aria-hidden="true"></span>
+                    <span class="live-badge-text">Connecting</span>
+                </span>
+                <button id="logoutButton" class="btn btn-secondary btn-logout" type="button">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                        <path d="M16 17l5-5-5-5"/>
+                        <path d="M21 12H9"/>
+                    </svg>
+                    <span>Logout</span>
+                </button>
+            </div>
+        </div>
     </header>
 
     <main class="dashboard">
-
-        <section class="welcome">
+        <section class="page-intro">
             <div>
-                <h2>Booking Enquiries</h2>
-                <p>Manage and track your New Year's Eve enquiries.</p>
+                <p class="page-kicker">Admin Dashboard</p>
+                <h2>Overview & Booking Management</h2>
+                <p class="page-intro-text">Monitor performance, manage package pricing, and handle guest bookings from one place.</p>
             </div>
-
-            <a class="export-button" href="/api/admin/bookings/export.xlsx">
-                Download Excel
-            </a>
         </section>
 
-        <!-- Dashboard Statistics -->
-        <section class="stats">
+        <nav class="admin-tabs" role="tablist" aria-label="Admin sections">
+            <button id="tabBtnDashboard" class="tab-btn active" type="button" role="tab" aria-selected="true" aria-controls="viewDashboard">
+                <span class="tab-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"/>
+                    </svg>
+                </span>
+                <span class="tab-label">Dashboard</span>
+            </button>
+            <button id="tabBtnBookings" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="viewBookings">
+                <span class="tab-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M8 6h13M8 12h13M8 18h13"/>
+                        <circle cx="3.5" cy="6" r="1" fill="currentColor" stroke="none"/>
+                        <circle cx="3.5" cy="12" r="1" fill="currentColor" stroke="none"/>
+                        <circle cx="3.5" cy="18" r="1" fill="currentColor" stroke="none"/>
+                    </svg>
+                </span>
+                <span class="tab-label">All Bookings</span>
+                <span id="tabBadgeCount" class="tab-count">0</span>
+            </button>
+        </nav>
 
-            <div class="stat-card">
-                <span>Total Enquiries</span>
-                <strong id="totalCount">0</strong>
-            </div>
+        <!-- TAB 1: DASHBOARD -->
+        <div id="viewDashboard" class="tab-view active" role="tabpanel" aria-labelledby="tabBtnDashboard">
+            <section class="section-block">
+                <div class="section-header">
+                    <div>
+                        <p class="section-kicker">Performance</p>
+                        <h3>Key Statistics</h3>
+                        <p class="section-desc">Live booking and revenue metrics from the database.</p>
+                    </div>
+                </div>
 
-            <div class="stat-card">
-                <span>New</span>
-                <strong id="newCount">0</strong>
-            </div>
+                <div class="stats-grid">
+                    <article class="stat-card">
+                        <div class="stat-card-top">
+                            <span class="stat-label">Total Bookings</span>
+                            <span class="stat-icon stat-icon-neutral" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            </span>
+                        </div>
+                        <strong id="statTotalBookings" class="stat-value">0</strong>
+                        <span class="stat-meta">All guest registrations</span>
+                    </article>
 
-            <div class="stat-card">
-                <span>Confirmed</span>
-                <strong id="confirmedCount">0</strong>
-            </div>
+                    <article class="stat-card">
+                        <div class="stat-card-top">
+                            <span class="stat-label">Pending Payments</span>
+                            <span class="stat-icon stat-icon-warning" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+                            </span>
+                        </div>
+                        <strong id="statPendingBookings" class="stat-value">0</strong>
+                        <span class="stat-meta">Awaiting payment confirmation</span>
+                    </article>
 
-            <div class="stat-card">
-                <span>Cancelled</span>
-                <strong id="cancelledCount">0</strong>
-            </div>
+                    <article class="stat-card">
+                        <div class="stat-card-top">
+                            <span class="stat-label">Completed Payments</span>
+                            <span class="stat-icon stat-icon-success" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
+                            </span>
+                        </div>
+                        <strong id="statApprovedBookings" class="stat-value">0</strong>
+                        <span class="stat-meta">Payment confirmed bookings</span>
+                    </article>
 
-        </section>
+                    <article class="stat-card">
+                        <div class="stat-card-top">
+                            <span class="stat-label">Total Stag Packages</span>
+                            <span class="stat-icon stat-icon-neutral" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            </span>
+                        </div>
+                        <strong id="statTotalStag" class="stat-value">0</strong>
+                        <span class="stat-meta">Stag registrations</span>
+                    </article>
 
-        <!-- Booking Management -->
-        <section class="booking-section">
+                    <article class="stat-card">
+                        <div class="stat-card-top">
+                            <span class="stat-label">Total Couple Packages</span>
+                            <span class="stat-icon stat-icon-neutral" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            </span>
+                        </div>
+                        <strong id="statTotalCouple" class="stat-value">0</strong>
+                        <span class="stat-meta">Couple registrations</span>
+                    </article>
 
-            <div class="table-heading">
-                <h2>All Bookings</h2>
+                    <article class="stat-card">
+                        <div class="stat-card-top">
+                            <span class="stat-label">Total Couple with Stay</span>
+                            <span class="stat-icon stat-icon-neutral" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18"/><path d="M5 21V7l8-4 6 3v15"/><path d="M9 21v-6h6v6"/></svg>
+                            </span>
+                        </div>
+                        <strong id="statTotalCoupleStay" class="stat-value">0</strong>
+                        <span class="stat-meta">Stay package registrations</span>
+                    </article>
 
-                <button id="refreshButton" class="refresh-button">
-                    Refresh
-                </button>
-            </div>
+                    <article class="stat-card">
+                        <div class="stat-card-top">
+                            <span class="stat-label">Total Stag Revenue</span>
+                            <span class="stat-icon stat-icon-neutral" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                            </span>
+                        </div>
+                        <strong id="statStagAmount" class="stat-value">₹0</strong>
+                        <span class="stat-meta">Stag package amount</span>
+                    </article>
 
-            <!-- Booking Search -->
-            <div class="search-container">
-                <input
-                    type="search"
-                    id="bookingSearch"
-                    placeholder="Search by Reference Number, Guest Name or WhatsApp Number..."
-                    autocomplete="off"
-                >
-            </div>
+                    <article class="stat-card">
+                        <div class="stat-card-top">
+                            <span class="stat-label">Total Couple Revenue</span>
+                            <span class="stat-icon stat-icon-neutral" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                            </span>
+                        </div>
+                        <strong id="statCoupleAmount" class="stat-value">₹0</strong>
+                        <span class="stat-meta">Couple package amount</span>
+                    </article>
 
-            <p id="tableMessage" role="status">
-                Loading enquiries...
-            </p>
+                    <article class="stat-card">
+                        <div class="stat-card-top">
+                            <span class="stat-label">Total Couple Stay Revenue</span>
+                            <span class="stat-icon stat-icon-neutral" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                            </span>
+                        </div>
+                        <strong id="statCoupleStayAmount" class="stat-value">₹0</strong>
+                        <span class="stat-meta">Couple stay amount</span>
+                    </article>
 
-            <!-- Booking Table -->
-            <div class="table-wrapper">
+                    <article class="stat-card stat-card-highlight-success">
+                        <div class="stat-card-top">
+                            <span class="stat-label">Total Amount Collected</span>
+                            <span class="stat-icon stat-icon-success" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h18v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
+                            </span>
+                        </div>
+                        <strong id="statAmountCollected" class="stat-value">₹0</strong>
+                        <span class="stat-meta">Collected from completed payments</span>
+                    </article>
 
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Reference</th>
-                            <th>Guest</th>
-                            <th>WhatsApp</th>
-                            <th>Package</th>
-                            <th>Stay Dates</th>
-                            <th>Amount</th>
-                            <th>Status</th>
-                            <th>Ticket Number</th>
-                            <th>Payment Action</th>
-                        </tr>
-                    </thead>
+                    <article class="stat-card stat-card-highlight-warning">
+                        <div class="stat-card-top">
+                            <span class="stat-label">Total Amount Pending</span>
+                            <span class="stat-icon stat-icon-warning" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 8v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>
+                            </span>
+                        </div>
+                        <strong id="statAmountPending" class="stat-value">₹0</strong>
+                        <span class="stat-meta">Pending collection amount</span>
+                    </article>
+                </div>
+            </section>
 
-                    <tbody id="bookingTable"></tbody>
-                </table>
+            <section class="section-block packages-config-section">
+                <div class="section-header section-header-row">
+                    <div>
+                        <p class="section-kicker">Configuration</p>
+                        <h3>Event Packages & Pricing</h3>
+                        <p class="section-desc">Update package names, prices, and descriptions shown on the guest registration form.</p>
+                    </div>
+                    <button id="reloadPackagesBtn" class="btn btn-secondary" type="button">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 12a9 9 0 1 0 3-6.7"/>
+                            <path d="M3 4v5h5"/>
+                        </svg>
+                        <span>Reload Packages</span>
+                    </button>
+                </div>
+                <div id="packagesConfigGrid" class="packages-config-grid">
+                    <p class="empty-state-inline">Loading package settings...</p>
+                </div>
+            </section>
+        </div>
 
-            </div>
+        <!-- TAB 2: BOOKINGS -->
+        <div id="viewBookings" class="tab-view" role="tabpanel" aria-labelledby="tabBtnBookings">
+            <section class="section-block booking-section">
+                <div class="section-header section-header-row">
+                    <div>
+                        <p class="section-kicker">Registrations</p>
+                        <h3>All Guest Bookings</h3>
+                        <p class="section-desc">Search, filter, review, and manage every registration.</p>
+                    </div>
+                    <div class="section-actions">
+                        <button id="exportExcelBtn" class="btn btn-secondary" type="button">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                <path d="M14 2v6h6M8 13h8M8 17h8"/>
+                            </svg>
+                            <span>Export Excel</span>
+                        </button>
+                        <button id="refreshButton" class="btn btn-primary-soft" type="button">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+                                <path d="M21 3v6h-6"/>
+                            </svg>
+                            <span>Refresh</span>
+                        </button>
+                    </div>
+                </div>
 
-        </section>
+                <div class="controls-panel">
+                    <div class="search-container">
+                        <label class="field-label" for="bookingSearch">Search bookings</label>
+                        <div class="search-input-wrap">
+                            <span class="search-input-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+                                </svg>
+                            </span>
+                            <input type="search" id="bookingSearch" placeholder="Search name, reference, WhatsApp, or ticket..." autocomplete="off">
+                        </div>
+                    </div>
 
+                    <div class="filters-container">
+                        <div class="filter-field">
+                            <label class="field-label" for="filterPackage">Package</label>
+                            <select id="filterPackage" class="filter-select">
+                                <option value="ALL">All Packages</option>
+                                <option value="stag">Stag Entry</option>
+                                <option value="couple">Couple Entry</option>
+                                <option value="couple_stay">Couple with Stay</option>
+                            </select>
+                        </div>
+                        <div class="filter-field">
+                            <label class="field-label" for="filterStatus">Payment</label>
+                            <select id="filterStatus" class="filter-select">
+                                <option value="ALL">All Payments</option>
+                                <option value="PENDING">Pending</option>
+                                <option value="APPROVED">Completed</option>
+                                <option value="CANCELLED">Cancelled</option>
+                            </select>
+                        </div>
+                        <div class="filter-field">
+                            <label class="field-label" for="filterTicket">Ticket Status</label>
+                            <select id="filterTicket" class="filter-select">
+                                <option value="ALL">All Ticket Statuses</option>
+                                <option value="HAS_TICKET">Ticket Generated</option>
+                                <option value="NO_TICKET">No Ticket</option>
+                            </select>
+                        </div>
+                        <div class="filter-field">
+                            <label class="field-label" for="pageSizeSelect">Rows per page</label>
+                            <select id="pageSizeSelect" class="filter-select">
+                                <option value="10">10</option>
+                                <option value="25" selected>25</option>
+                                <option value="50">50</option>
+                                <option value="100">100</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-status-row">
+                    <p id="tableMessage" class="table-message" role="status">Loading registrations...</p>
+                </div>
+
+                <div class="table-wrapper">
+                    <table class="bookings-table">
+                        <thead>
+                            <tr>
+                                <th class="sortable" data-sort="ref_number">
+                                    <button type="button" class="sort-btn"><span>Ref No.</span><span class="sort-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></span></button>
+                                </th>
+                                <th class="sortable" data-sort="full_name">
+                                    <button type="button" class="sort-btn"><span>Guest</span><span class="sort-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></span></button>
+                                </th>
+                                <th><span class="th-static">WhatsApp</span></th>
+                                <th><span class="th-static">Email</span></th>
+                                <th class="sortable" data-sort="package">
+                                    <button type="button" class="sort-btn"><span>Package</span><span class="sort-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></span></button>
+                                </th>
+                                <th class="sortable" data-sort="stay_days">
+                                    <button type="button" class="sort-btn"><span>Stay</span><span class="sort-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></span></button>
+                                </th>
+                                <th class="sortable" data-sort="checkin">
+                                    <button type="button" class="sort-btn"><span>Check-in</span><span class="sort-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></span></button>
+                                </th>
+                                <th class="sortable" data-sort="checkout">
+                                    <button type="button" class="sort-btn"><span>Check-out</span><span class="sort-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></span></button>
+                                </th>
+                                <th class="sortable" data-sort="total_amount">
+                                    <button type="button" class="sort-btn"><span>Amount</span><span class="sort-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></span></button>
+                                </th>
+                                <th class="sortable" data-sort="status">
+                                    <button type="button" class="sort-btn"><span>Payment</span><span class="sort-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></span></button>
+                                </th>
+                                <th class="sortable" data-sort="ticket_number">
+                                    <button type="button" class="sort-btn"><span>Ticket No.</span><span class="sort-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></span></button>
+                                </th>
+                                <th><span class="th-static">Actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="bookingTable"></tbody>
+                    </table>
+                </div>
+
+                <div class="pagination-bar">
+                    <div id="paginationSummary" class="pagination-summary">Showing 0 of 0 registrations</div>
+                    <div class="pagination-controls">
+                        <button id="prevPageBtn" class="btn btn-secondary btn-page" type="button" disabled>
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                            <span>Previous</span>
+                        </button>
+                        <span id="pageIndicator" class="page-indicator">Page 1 of 1</span>
+                        <button id="nextPageBtn" class="btn btn-secondary btn-page" type="button" disabled>
+                            <span>Next</span>
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
     </main>
 
-    <script src="/admin/admin.js"></script>
+    <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="false"></div>
 
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" class="admin-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+        <div class="admin-modal-box confirm-box">
+            <div class="admin-modal-header">
+                <div class="confirm-icon-wrap" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/>
+                    </svg>
+                </div>
+                <div>
+                    <p class="modal-kicker">Confirmation required</p>
+                    <h3 id="confirmTitle">Confirm Action</h3>
+                </div>
+            </div>
+            <div class="admin-modal-body">
+                <p id="confirmMessage">Are you sure you want to proceed with this action?</p>
+            </div>
+            <div class="admin-modal-actions">
+                <button id="confirmCancelBtn" class="btn btn-secondary" type="button">Cancel</button>
+                <button id="confirmOkBtn" class="btn btn-primary" type="button">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Alert Modal (Replaces browser default alert) -->
+    <div id="alertModal" class="admin-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="alertTitle">
+        <div class="admin-modal-box alert-box">
+            <div class="admin-modal-header">
+                <div id="alertIconWrap" class="confirm-icon-wrap alert-icon-wrap" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/>
+                    </svg>
+                </div>
+                <div>
+                    <p id="alertKicker" class="modal-kicker">Notification</p>
+                    <h3 id="alertTitle">Notice</h3>
+                </div>
+            </div>
+            <div class="admin-modal-body">
+                <p id="alertMessage">Message details</p>
+            </div>
+            <div class="admin-modal-actions">
+                <button id="alertOkBtn" class="btn btn-primary" type="button">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Download Options Modal -->
+    <div id="downloadModal" class="admin-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="downloadModalTitle">
+        <div class="admin-modal-box download-box">
+            <div class="admin-modal-header">
+                <div class="confirm-icon-wrap download-icon-wrap" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                </div>
+                <div>
+                    <p class="modal-kicker">PDF Documents</p>
+                    <h3 id="downloadModalTitle">Download Documents</h3>
+                </div>
+            </div>
+            <div class="admin-modal-body">
+                <p id="downloadModalGuestInfo" class="download-modal-subtitle">Select document to generate & download:</p>
+                <div class="download-options-grid">
+                    <button id="downloadETicketBtn" class="download-option-card option-eticket" type="button">
+                        <div class="option-icon">
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M9 12h6"/>
+                            </svg>
+                        </div>
+                        <div class="option-text">
+                            <strong>Official Entry E-Ticket PDF</strong>
+                            <span>Luxury entry ticket with 5-digit pass code & site QR</span>
+                        </div>
+                    </button>
+                    <button id="downloadRegPdfBtn" class="download-option-card option-reg" type="button">
+                        <div class="option-icon">
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 2H6a2 2 0 0 1-2 2v16a2 2 0 0 1 2 2h12a2 2 0 0 1 2-2V8z"/><path d="M14 2v6h6M12 18v-6"/><path d="m9 15 3 3 3-3"/>
+                            </svg>
+                        </div>
+                        <div class="option-text">
+                            <strong>Registration Confirmation PDF</strong>
+                            <span>Registration summary document for guest enquiry</span>
+                        </div>
+                    </button>
+                </div>
+            </div>
+            <div class="admin-modal-actions">
+                <button id="downloadCancelBtn" class="btn btn-secondary" type="button">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Guest Details View Modal -->
+    <div id="detailsModal" class="admin-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="detailsModalTitle">
+        <div class="admin-modal-box details-box">
+            <div class="admin-modal-header admin-modal-header-dark">
+                <div>
+                    <p class="modal-kicker">Booking record</p>
+                    <h3 id="detailsModalTitle">Guest Registration Details</h3>
+                </div>
+                <button id="detailsCloseHeaderBtn" class="icon-btn close-icon-btn" type="button" aria-label="Close details">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="admin-modal-body" id="detailsModalContent">
+                <!-- Dynamically populated -->
+            </div>
+            <div class="admin-modal-actions">
+                <button id="detailsCloseBtn" class="btn btn-secondary" type="button">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/admin/admin.js"></script>
 </body>
 </html>

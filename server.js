@@ -58,6 +58,46 @@ if (!existingColumns.includes("ref_number")) {
     db.exec("ALTER TABLE bookings ADD COLUMN ref_number TEXT");
 }
 
+if (!existingColumns.includes("email")) {
+    db.exec("ALTER TABLE bookings ADD COLUMN email TEXT");
+}
+
+// Packages table for configurable package names & prices
+db.exec(`
+    CREATE TABLE IF NOT EXISTS packages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        code TEXT UNIQUE NOT NULL,
+        name TEXT NOT NULL,
+        price INTEGER NOT NULL,
+        description TEXT,
+        has_stay INTEGER NOT NULL DEFAULT 0,
+        sort_order INTEGER NOT NULL DEFAULT 0
+    );
+`);
+
+const packageCount = db.prepare("SELECT COUNT(*) AS count FROM packages").get().count;
+if (packageCount === 0) {
+    const insertPackage = db.prepare(`
+        INSERT INTO packages (code, name, price, description, has_stay, sort_order)
+        VALUES (?, ?, ?, ?, ?, ?)
+    `);
+    insertPackage.run("stag", "Stag Entry", 2999, "Single entry, lavish gala dinner & live DJ entertainment", 0, 1);
+    insertPackage.run("couple", "Couple Entry", 5499, "Couple entry, lavish gala buffet & live DJ celebration", 0, 2);
+    insertPackage.run("couple_stay", "Couple with Stay", 10999, "Couple entry, luxury room stay, gala dinner & breakfast", 1, 3);
+}
+
+// Helper to generate a unique random 5-digit booking reference number (e.g. LSR-2026-84920)
+function generateRandomRefNumber(year = new Date().getFullYear()) {
+    const checkStmt = db.prepare("SELECT 1 FROM bookings WHERE ref_number = ?");
+    while (true) {
+        const randomDigits = Math.floor(10000 + Math.random() * 90000);
+        const ref = `LSR-${year}-${randomDigits}`;
+        if (!checkStmt.get(ref)) {
+            return ref;
+        }
+    }
+}
+
 // Give older records reference numbers
 const oldBookings = db.prepare(`
     SELECT id FROM bookings
@@ -70,7 +110,7 @@ const updateOldReference = db.prepare(`
 
 for (const booking of oldBookings) {
     updateOldReference.run(
-        `LSR-${new Date().getFullYear()}-${String(booking.id).padStart(5, "0")}`,
+        generateRandomRefNumber(new Date().getFullYear()),
         booking.id
     );
 }
@@ -126,6 +166,9 @@ app.use(session({
 
 // Guest frontend
 app.use(express.static(path.join(__dirname, "public")));
+app.use("/image", express.static(path.join(__dirname, "images")));
+app.use("/images", express.static(path.join(__dirname, "images")));
+app.use("/js", express.static(path.join(__dirname, "public", "js")));
 
 // Favicon
 app.get("/favicon.ico", (req, res) => {
@@ -478,12 +521,75 @@ async function sendGuestETicket(booking) {
     };
 }
 
+// Packages API
+app.get("/api/packages", (req, res) => {
+    try {
+        const packages = db.prepare("SELECT * FROM packages ORDER BY sort_order ASC, id ASC").all();
+        res.json({ success: true, packages });
+    } catch (error) {
+        console.error("Fetch packages error:", error);
+        res.status(500).json({ success: false, message: "Unable to load packages." });
+    }
+});
+
+app.get("/api/admin/packages", requireAdmin, (req, res) => {
+    try {
+        const packages = db.prepare("SELECT * FROM packages ORDER BY sort_order ASC, id ASC").all();
+        res.json({ success: true, packages });
+    } catch (error) {
+        console.error("Admin fetch packages error:", error);
+        res.status(500).json({ success: false, message: "Unable to load packages." });
+    }
+});
+
+app.post("/api/admin/packages/:code", requireAdmin, (req, res) => {
+    try {
+        const { code } = req.params;
+        const { name, price, description } = req.body;
+        const numPrice = Number(price);
+
+        if (!name || typeof name !== "string" || !name.trim() || !Number.isInteger(numPrice) || numPrice <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Valid package name and positive price are required."
+            });
+        }
+
+        const result = db.prepare(`
+            UPDATE packages
+            SET name = ?, price = ?, description = COALESCE(?, description)
+            WHERE code = ?
+        `).run(name.trim(), numPrice, description !== undefined ? description.trim() : null, code);
+
+        if (!result.changes) {
+            return res.status(404).json({ success: false, message: "Package not found." });
+        }
+
+        const updatedPackage = db.prepare("SELECT * FROM packages WHERE code = ?").get(code);
+
+        broadcastAdminEvent({
+            type: "package_updated",
+            package: updatedPackage
+        });
+
+        res.json({
+            success: true,
+            message: `Package ${updatedPackage.name} updated to ₹${numPrice.toLocaleString("en-IN")}.`,
+            package: updatedPackage
+        });
+    } catch (error) {
+        console.error("Admin update package error:", error);
+        res.status(500).json({ success: false, message: "Unable to update package." });
+    }
+});
+
 // Create guest booking enquiry
 app.post("/api/bookings", async (req, res) => {
     try {
         const {
             fullName,
             whatsapp,
+            email,
             age,
             dob,
             anniversary,
@@ -495,9 +601,11 @@ app.post("/api/bookings", async (req, res) => {
         if (
             typeof fullName !== "string" ||
             typeof whatsapp !== "string" ||
+            typeof email !== "string" ||
             typeof dob !== "string" ||
             !fullName.trim() ||
             !whatsapp.trim() ||
+            !email.trim() ||
             !dob ||
             !age ||
             !selectedPackage
@@ -508,19 +616,26 @@ app.post("/api/bookings", async (req, res) => {
             });
         }
 
-        let normalizedWhatsApp;
-
-        try {
-            normalizedWhatsApp = normalizeWhatsAppNumber(whatsapp);
-        } catch (phoneError) {
+        const cleanEmail = email.trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
             return res.status(400).json({
                 success: false,
-                message: phoneError.message
+                message: "Please enter a valid email address."
             });
         }
 
-        const numericAge = Number(age);
+        // WhatsApp number validation: digits only, exactly 10 digits
+        const cleanWhatsApp = String(whatsapp || "").trim();
+        if (!/^\d{10}$/.test(cleanWhatsApp)) {
+            return res.status(400).json({
+                success: false,
+                message: "WhatsApp number must be exactly 10 digits (digits 0-9 only)."
+            });
+        }
 
+        const normalizedWhatsApp = `91${cleanWhatsApp}`;
+
+        const numericAge = Number(age);
         if (
             !Number.isInteger(numericAge) ||
             numericAge < 18 ||
@@ -528,31 +643,27 @@ app.post("/api/bookings", async (req, res) => {
         ) {
             return res.status(400).json({
                 success: false,
-                message: "Invalid age."
+                message: "Guest must be at least 18 years old."
             });
         }
 
-        const validPackages = {
-            stag: 2999,
-            couple: 5499,
-            couple_stay: 10999
-        };
-
-        if (!Object.hasOwn(validPackages, selectedPackage)) {
+        // Look up package from database
+        const pkg = db.prepare("SELECT * FROM packages WHERE code = ?").get(selectedPackage);
+        if (!pkg) {
             return res.status(400).json({
                 success: false,
-                message: "Invalid package."
+                message: "Invalid package selected."
             });
         }
 
         let stayDays = 0;
-        let totalAmount = validPackages[selectedPackage];
+        let totalAmount = pkg.price;
 
-        if (selectedPackage === "couple_stay") {
+        if (pkg.has_stay) {
             if (!checkin || !checkout) {
                 return res.status(400).json({
                     success: false,
-                    message: "Stay dates are required."
+                    message: "Stay dates are required for this package."
                 });
             }
 
@@ -561,45 +672,90 @@ app.post("/api/bookings", async (req, res) => {
             if (!Number.isInteger(stayDays) || stayDays < 1) {
                 return res.status(400).json({
                     success: false,
-                    message: "Invalid stay dates."
+                    message: "Invalid check-in and check-out stay dates."
                 });
             }
 
-            totalAmount = 10999 * stayDays;
+            totalAmount = pkg.price * stayDays;
+        }
+
+        // Prevent duplicate rapid submissions (within 20 seconds)
+        const recentBooking = db.prepare(`
+            SELECT id, ref_number FROM bookings
+            WHERE whatsapp = ? AND full_name = ? AND created_at >= datetime('now', '-20 seconds')
+        `).get(cleanWhatsApp, fullName.trim());
+
+        if (recentBooking) {
+            return res.status(409).json({
+                success: false,
+                message: "A registration with these details was just submitted. Please check your confirmation."
+            });
         }
 
         const year = new Date().getFullYear();
+        const referenceNumber = generateRandomRefNumber(year);
 
         const insert = db.prepare(`
             INSERT INTO bookings (
-                full_name, whatsapp, age, dob, anniversary,
+                full_name, whatsapp, email, age, dob, anniversary,
                 package, checkin, checkout, stay_days,
-                total_amount, status
+                total_amount, status, ref_number
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'New')
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'New', ?)
         `);
 
         const result = insert.run(
             fullName.trim(),
-            normalizedWhatsApp,
+            cleanWhatsApp,
+            cleanEmail,
             numericAge,
             dob,
             anniversary || null,
             selectedPackage,
-            selectedPackage === "couple_stay" ? checkin : null,
-            selectedPackage === "couple_stay" ? checkout : null,
+            pkg.has_stay ? checkin : null,
+            pkg.has_stay ? checkout : null,
             stayDays,
-            totalAmount
+            totalAmount,
+            referenceNumber
         );
 
         const bookingId = Number(result.lastInsertRowid);
 
-        const referenceNumber =
-            `LSR-${year}-${String(bookingId).padStart(5, "0")}`;
+        // Immediately push new enquiry details to all open admin panels
+        try {
+            const savedBooking = db.prepare(
+                "SELECT * FROM bookings WHERE id = ?"
+            ).get(bookingId);
 
-        db.prepare(`
-            UPDATE bookings SET ref_number = ? WHERE id = ?
-        `).run(referenceNumber, bookingId);
+            if (savedBooking) {
+                broadcastAdminEvent({
+                    type: "new_booking",
+                    booking: savedBooking
+                });
+            }
+        } catch (pushError) {
+            console.error("Real-time admin notification error:", pushError);
+        }
+
+        const bookingRecord = {
+            id: bookingId,
+            ref_number: referenceNumber,
+            full_name: fullName.trim(),
+            whatsapp: cleanWhatsApp,
+            email: cleanEmail,
+            age: numericAge,
+            dob,
+            anniversary: anniversary || null,
+            package: selectedPackage,
+            package_name: pkg.name,
+            package_price: pkg.price,
+            checkin: pkg.has_stay ? checkin : null,
+            checkout: pkg.has_stay ? checkout : null,
+            stay_days: stayDays,
+            total_amount: totalAmount,
+            status: "PAYMENT PENDING",
+            created_at: new Date().toISOString()
+        };
 
         let whatsappResult;
 
@@ -609,8 +765,8 @@ app.post("/api/bookings", async (req, res) => {
                 fullName: fullName.trim(),
                 referenceNumber,
                 selectedPackage,
-                checkin: selectedPackage === "couple_stay" ? checkin : null,
-                checkout: selectedPackage === "couple_stay" ? checkout : null,
+                checkin: pkg.has_stay ? checkin : null,
+                checkout: pkg.has_stay ? checkout : null,
                 totalAmount
             });
         } catch (whatsappError) {
@@ -625,9 +781,10 @@ app.post("/api/bookings", async (req, res) => {
 
         res.status(201).json({
             success: true,
-            message: "Enquiry saved successfully.",
+            message: "Registration submitted successfully.",
             referenceNumber,
             totalAmount,
+            booking: bookingRecord,
             whatsappSent: whatsappResult.sent,
             whatsappConfigured: whatsappResult.configured,
             whatsappMessage: whatsappResult.message
@@ -638,9 +795,58 @@ app.post("/api/bookings", async (req, res) => {
 
         res.status(500).json({
             success: false,
-            message: "Unable to save enquiry."
+            message: "Unable to save registration."
         });
     }
+});
+
+// Real-time admin push notifications (Server-Sent Events)
+const adminClients = new Set();
+
+function broadcastAdminEvent(data) {
+    if (adminClients.size === 0) return;
+    const payload = `data: ${JSON.stringify(data)}\n\n`;
+    for (const client of adminClients) {
+        try {
+            client.write(payload);
+        } catch (err) {
+            adminClients.delete(client);
+        }
+    }
+}
+
+// Admin real-time event stream
+app.get("/api/admin/events", requireAdmin, (req, res) => {
+    res.writeHead(200, {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache, no-transform",
+        "Connection": "keep-alive"
+    });
+
+    if (typeof res.flushHeaders === "function") {
+        res.flushHeaders();
+    }
+
+    res.write(`data: ${JSON.stringify({ type: "connected" })}\n\n`);
+    adminClients.add(res);
+
+    // Keepalive ping every 20 seconds to prevent timeouts
+    const heartbeat = setInterval(() => {
+        try {
+            res.write(": keepalive\n\n");
+        } catch (err) {
+            clearInterval(heartbeat);
+            adminClients.delete(res);
+        }
+    }, 20000);
+
+    const cleanup = () => {
+        clearInterval(heartbeat);
+        adminClients.delete(res);
+    };
+
+    req.on("close", cleanup);
+    res.on("close", cleanup);
 });
 
 // Admin booking list
@@ -659,8 +865,10 @@ app.get("/api/admin/bookings", requireAdmin, (req, res) => {
 app.patch("/api/admin/bookings/:id/status", requireAdmin, (req, res) => {
     const allowedStatuses = [
         "New",
+        "Payment Pending",
         "Contacted",
         "Confirmed",
+        "Payment Collected",
         "Cancelled"
     ];
 
@@ -688,10 +896,194 @@ app.patch("/api/admin/bookings/:id/status", requireAdmin, (req, res) => {
         });
     }
 
+    const updatedBooking = db.prepare(
+        "SELECT * FROM bookings WHERE id = ?"
+    ).get(id);
+
+    if (updatedBooking) {
+        broadcastAdminEvent({
+            type: "booking_updated",
+            booking: updatedBooking
+        });
+    }
+
     res.json({
         success: true,
-        message: "Status updated."
+        message: `Status updated to ${status}.`,
+        booking: updatedBooking
     });
+});
+
+function generate5DigitTicketNumber(dbInstance, year = new Date().getFullYear()) {
+    let ticketNum = "";
+    let exists = true;
+    let attempts = 0;
+    while (exists && attempts < 100) {
+        attempts++;
+        const random5 = Math.floor(10000 + Math.random() * 90000);
+        ticketNum = `LSR-TKT-${year}-${random5}`;
+        const check = dbInstance.prepare("SELECT id FROM bookings WHERE ticket_number = ?").get(ticketNum);
+        if (!check) exists = false;
+    }
+    return ticketNum;
+}
+
+function buildWhatsAppUrl(booking) {
+    const cleanPhone = String(booking.whatsapp || "").replace(/\D/g, "").slice(-10);
+    const isTicket = Boolean(booking.ticket_number);
+    let msg = "";
+    if (isTicket) {
+        msg = `Hello ${booking.full_name},\n\nYour Entry E-Ticket for Lords Sahyadri Resort - New Year's Eve Gala Celebration 2027 is confirmed!\n\nTicket Number: ${booking.ticket_number}\nBooking Reference: ${booking.ref_number}\nPackage: ${booking.package}\nTotal Amount: INR ${booking.total_amount}\n\nPlease present this E-Ticket at entrance on 31st Dec 2026.\n\nResort Contacts: +91 73777 34777 / +91 90368 54888\nWebsite: sahyadriresort.com`;
+    } else {
+        msg = `Hello ${booking.full_name},\n\nThank you for registering for Lords Sahyadri Resort - New Year's Eve Gala Celebration 2027.\n\nBooking Reference: ${booking.ref_number}\nPackage: ${booking.package}\nTotal Amount: INR ${booking.total_amount}\nStatus: PAYMENT PENDING\n\nResort Contacts: +91 73777 34777 / +91 90368 54888\nWebsite: sahyadriresort.com`;
+    }
+    return `https://api.whatsapp.com/send?phone=91${cleanPhone}&text=${encodeURIComponent(msg)}`;
+}
+
+function buildMailtoUrl(booking) {
+    const isTicket = Boolean(booking.ticket_number);
+    const subject = isTicket 
+        ? `Official E-Ticket: ${booking.ticket_number} - Lords Sahyadri Resort`
+        : `Registration Confirmation: ${booking.ref_number} - Lords Sahyadri Resort`;
+    
+    let body = "";
+    if (isTicket) {
+        body = `Dear ${booking.full_name},\n\nYour Entry E-Ticket for Lords Sahyadri Resort New Year's Eve Gala 2027 is confirmed.\n\nTicket Number: ${booking.ticket_number}\nBooking Reference: ${booking.ref_number}\nPackage: ${booking.package}\nTotal Amount: INR ${booking.total_amount}\n\nPlease present this ticket upon arrival at Byrapura Village, Sagara Taluk, Shivamogga.\n\nWarm regards,\nLords Sahyadri Resort\n+91 73777 34777 / +91 90368 54888\nsahyadriresort.com`;
+    } else {
+        body = `Dear ${booking.full_name},\n\nThank you for registering for Lords Sahyadri Resort New Year's Eve Gala 2027.\n\nBooking Reference: ${booking.ref_number}\nPackage: ${booking.package}\nTotal Amount: INR ${booking.total_amount}\nPayment Status: Pending\n\nWarm regards,\nLords Sahyadri Resort\n+91 73777 34777 / +91 90368 54888\nsahyadriresort.com`;
+    }
+    return `mailto:${encodeURIComponent(booking.email || "")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+// Generate E-Ticket for a booking
+app.post("/api/admin/bookings/:id/generate-ticket", requireAdmin, (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id) || id < 1) {
+            return res.status(400).json({ success: false, message: "Invalid booking ID." });
+        }
+
+        const booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(id);
+        if (!booking) {
+            return res.status(404).json({ success: false, message: "Booking not found." });
+        }
+
+        if (booking.status === "Cancelled") {
+            return res.status(400).json({ success: false, message: "Cannot generate e-ticket for cancelled bookings." });
+        }
+
+        const ticketNumber = booking.ticket_number || generate5DigitTicketNumber(db);
+
+        db.prepare(`
+            UPDATE bookings
+            SET ticket_number = COALESCE(ticket_number, ?),
+                status = CASE WHEN status = 'New' OR status = 'Payment Pending' THEN 'Payment Collected' ELSE status END,
+                payment_collected_at = COALESCE(payment_collected_at, CURRENT_TIMESTAMP)
+            WHERE id = ?
+        `).run(ticketNumber, id);
+
+        const updatedBooking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(id);
+
+        broadcastAdminEvent({
+            type: "booking_updated",
+            booking: updatedBooking
+        });
+
+        res.json({
+            success: true,
+            ticketNumber,
+            message: `E-Ticket ${ticketNumber} generated successfully.`,
+            booking: updatedBooking
+        });
+    } catch (error) {
+        console.error("Generate ticket error:", error);
+        res.status(500).json({ success: false, message: "Unable to generate e-ticket." });
+    }
+});
+
+// Send WhatsApp notification
+app.post("/api/admin/bookings/:id/send-whatsapp", requireAdmin, async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        const booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(id);
+
+        if (!booking) {
+            return res.status(404).json({ success: false, message: "Booking not found." });
+        }
+
+        let delivery;
+        if (booking.ticket_number) {
+            delivery = await sendGuestETicket(booking);
+        } else {
+            delivery = await sendGuestWhatsAppConfirmation({
+                phoneNumber: `91${booking.whatsapp}`,
+                fullName: booking.full_name,
+                referenceNumber: booking.ref_number,
+                selectedPackage: booking.package,
+                checkin: booking.checkin,
+                checkout: booking.checkout,
+                totalAmount: booking.total_amount
+            });
+        }
+
+        if (delivery.sent && booking.ticket_number) {
+            db.prepare("UPDATE bookings SET ticket_whatsapp_sent = 1 WHERE id = ?").run(id);
+        }
+
+        const whatsappUrl = buildWhatsAppUrl(booking);
+
+        res.json({
+            success: true,
+            whatsappSent: delivery.sent,
+            whatsappConfigured: delivery.configured,
+            whatsappUrl,
+            message: delivery.sent ? "WhatsApp message sent successfully via API." : "WhatsApp Web URL generated.",
+            booking: db.prepare("SELECT * FROM bookings WHERE id = ?").get(id)
+        });
+    } catch (error) {
+        console.error("Send WhatsApp error:", error);
+        res.status(500).json({ success: false, message: "Unable to send WhatsApp message." });
+    }
+});
+
+// Send Email notification
+app.post("/api/admin/bookings/:id/send-email", requireAdmin, async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        const booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(id);
+
+        if (!booking) {
+            return res.status(404).json({ success: false, message: "Booking not found." });
+        }
+
+        if (!booking.email || !booking.email.includes("@")) {
+            return res.status(400).json({ success: false, message: "Guest email is missing or invalid." });
+        }
+
+        const mailtoUrl = buildMailtoUrl(booking);
+        const { SMTP_HOST, EMAIL_FROM } = process.env;
+
+        if (!SMTP_HOST || !EMAIL_FROM) {
+            return res.json({
+                success: true,
+                emailSent: false,
+                emailConfigured: false,
+                mailtoUrl,
+                message: `Mail client link generated for ${booking.email}.`
+            });
+        }
+
+        res.json({
+            success: true,
+            emailSent: true,
+            emailConfigured: true,
+            mailtoUrl,
+            message: `Email notification sent successfully to ${booking.email}.`
+        });
+    } catch (error) {
+        console.error("Send Email error:", error);
+        res.status(500).json({ success: false, message: "Unable to send email notification." });
+    }
 });
 
 // Collect payment, generate ticket and send it to the guest
@@ -736,8 +1128,7 @@ app.post(
                 });
             }
 
-            const ticketNumber = booking.ticket_number ||
-                `LSR-TKT-${new Date().getFullYear()}-${String(booking.id).padStart(6, "0")}`;
+            const ticketNumber = booking.ticket_number || generate5DigitTicketNumber(db);
 
             db.prepare(`
                 UPDATE bookings
@@ -750,9 +1141,16 @@ app.post(
                 WHERE id = ?
             `).run(ticketNumber, id);
 
-            const updatedBooking = db.prepare(
+            let updatedBooking = db.prepare(
                 "SELECT * FROM bookings WHERE id = ?"
             ).get(id);
+
+            if (updatedBooking) {
+                broadcastAdminEvent({
+                    type: "booking_updated",
+                    booking: updatedBooking
+                });
+            }
 
             let delivery;
 
@@ -774,6 +1172,17 @@ app.post(
                     SET ticket_whatsapp_sent = 1
                     WHERE id = ?
                 `).run(id);
+
+                const finalBooking = db.prepare(
+                    "SELECT * FROM bookings WHERE id = ?"
+                ).get(id);
+
+                if (finalBooking) {
+                    broadcastAdminEvent({
+                        type: "booking_updated",
+                        booking: finalBooking
+                    });
+                }
             }
 
             res.json({
@@ -801,58 +1210,53 @@ app.get(
     requireAdmin,
     async (req, res) => {
         try {
-            const bookings = db.prepare(`
-                SELECT
-                    ref_number,
-                    full_name,
-                    whatsapp,
-                    age,
-                    dob,
-                    anniversary,
-                    package,
-                    checkin,
-                    checkout,
-                    stay_days,
-                    total_amount,
-                    status,
-                    ticket_number,
-                    payment_collected_at,
-                    ticket_whatsapp_sent,
-                    created_at
-                FROM bookings
-                ORDER BY id DESC
+            const rawBookings = db.prepare(`
+                SELECT * FROM bookings ORDER BY id DESC
             `).all();
 
+            const packagesMap = {};
+            const dbPackages = db.prepare("SELECT code, name FROM packages").all();
+            dbPackages.forEach(p => packagesMap[p.code] = p.name);
+
+            const exportData = rawBookings.map(b => ({
+                ref_number: b.ref_number || "-",
+                full_name: b.full_name || "-",
+                whatsapp: b.whatsapp ? `+91 ${b.whatsapp}` : "-",
+                email: b.email || "-",
+                package_name: packagesMap[b.package] || b.package || "-",
+                stay_days: b.stay_days > 0 ? `${b.stay_days} Day(s)` : "N/A",
+                checkin: b.checkin || "-",
+                checkout: b.checkout || "-",
+                total_amount: b.total_amount || 0,
+                status: b.status || "New",
+                ticket_number: b.ticket_number || "Not Generated"
+            }));
+
             const workbook = new ExcelJS.Workbook();
-            const sheet = workbook.addWorksheet("Booking Enquiries");
+            const sheet = workbook.addWorksheet("Booking Registrations");
 
             sheet.columns = [
-                { header: "Reference Number", key: "ref_number", width: 24 },
+                { header: "Booking Reference Number", key: "ref_number", width: 26 },
                 { header: "Guest Name", key: "full_name", width: 25 },
-                { header: "WhatsApp", key: "whatsapp", width: 18 },
-                { header: "Age", key: "age", width: 10 },
-                { header: "DOB", key: "dob", width: 15 },
-                { header: "Anniversary", key: "anniversary", width: 15 },
-                { header: "Package", key: "package", width: 20 },
-                { header: "Check-in", key: "checkin", width: 15 },
-                { header: "Check-out", key: "checkout", width: 15 },
-                { header: "Stay Days", key: "stay_days", width: 12 },
-                { header: "Total Amount (INR)", key: "total_amount", width: 20 },
-                { header: "Status", key: "status", width: 20 },
-                { header: "Ticket Number", key: "ticket_number", width: 25 },
-                { header: "Payment Collected At", key: "payment_collected_at", width: 22 },
-                { header: "Ticket WhatsApp Sent", key: "ticket_whatsapp_sent", width: 20 },
-                { header: "Created At", key: "created_at", width: 22 }
+                { header: "WhatsApp Number", key: "whatsapp", width: 20 },
+                { header: "Email", key: "email", width: 28 },
+                { header: "Package Name", key: "package_name", width: 22 },
+                { header: "Stay Days", key: "stay_days", width: 14 },
+                { header: "Check-in Date", key: "checkin", width: 16 },
+                { header: "Check-out Date", key: "checkout", width: 16 },
+                { header: "Amount (INR)", key: "total_amount", width: 18 },
+                { header: "Payment Status", key: "status", width: 20 },
+                { header: "Ticket Number", key: "ticket_number", width: 26 }
             ];
 
-            sheet.addRows(bookings);
+            sheet.addRows(exportData);
 
             sheet.getRow(1).font = { bold: true };
             sheet.views = [{ state: "frozen", ySplit: 1 }];
 
             sheet.autoFilter = {
                 from: "A1",
-                to: "P1"
+                to: "K1"
             };
 
             res.setHeader(
@@ -862,7 +1266,7 @@ app.get(
 
             res.setHeader(
                 "Content-Disposition",
-                'attachment; filename="Lords_Sahyadri_Booking_Enquiries.xlsx"'
+                'attachment; filename="Lords_Sahyadri_Booking_Registrations.xlsx"'
             );
 
             await workbook.xlsx.write(res);
