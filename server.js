@@ -4,10 +4,12 @@ require("dotenv").config();
 const express = require("express");
 const path = require("path");
 const fs = require("fs");
+const crypto = require("crypto");
 const session = require("express-session");
 const bcrypt = require("bcryptjs");
 const Database = require("better-sqlite3");
 const ExcelJS = require("exceljs");
+const nodemailer = require("nodemailer");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -140,6 +142,10 @@ if (!ticketColumns.includes("ticket_whatsapp_sent")) {
     `);
 }
 
+if (!ticketColumns.includes("ticket_token")) {
+    db.exec("ALTER TABLE bookings ADD COLUMN ticket_token TEXT");
+}
+
 db.exec(`
     CREATE UNIQUE INDEX IF NOT EXISTS
     idx_bookings_ticket_number
@@ -147,8 +153,40 @@ db.exec(`
     WHERE ticket_number IS NOT NULL
 `);
 
+db.exec(`
+    CREATE UNIQUE INDEX IF NOT EXISTS
+    idx_bookings_ticket_token
+    ON bookings(ticket_token)
+    WHERE ticket_token IS NOT NULL
+`);
+
+// Stable, unpredictable token used in each guest's private e-ticket link.
+function generateUniqueTicketToken() {
+    const checkStmt = db.prepare("SELECT 1 FROM bookings WHERE ticket_token = ?");
+    for (let attempt = 0; attempt < 20; attempt++) {
+        const token = crypto.randomBytes(16).toString("hex");
+        if (!checkStmt.get(token)) return token;
+    }
+    return `${crypto.randomBytes(20).toString("hex")}${Date.now().toString(36)}`;
+}
+
+// Give existing tickets a link token the first time this version starts.
+const tokenlessBookings = db.prepare(`
+    SELECT id FROM bookings
+    WHERE ticket_number IS NOT NULL
+      AND (ticket_token IS NULL OR ticket_token = '')
+`).all();
+
+const updateTicketToken = db.prepare(
+    "UPDATE bookings SET ticket_token = ? WHERE id = ?"
+);
+
+for (const booking of tokenlessBookings) {
+    updateTicketToken.run(generateUniqueTicketToken(), booking.id);
+}
+
 // Middleware
-app.use(express.json());
+app.use(express.json({ limit: "8mb" }));
 app.use(express.urlencoded({ extended: true }));
 
 app.use(session({
@@ -328,6 +366,61 @@ function normalizeWhatsAppNumber(value) {
     return digits;
 }
 
+// Base URL used inside shared e-ticket links. Set PUBLIC_BASE_URL in .env
+// when the site runs behind a proxy or on a custom domain.
+function getPublicBaseUrl(req) {
+    const configured = String(process.env.PUBLIC_BASE_URL || "").trim();
+    if (configured) return configured.replace(/\/+$/, "");
+    return `${req.protocol}://${req.get("host")}`;
+}
+
+function buildTicketUrl(req, booking) {
+    if (!booking || !booking.ticket_token) return "";
+    return `${getPublicBaseUrl(req)}/t/${booking.ticket_token}`;
+}
+
+// Create the ticket number + private link token on demand. Used by the
+// "send e-ticket" action so a guest always receives a working link.
+function ensureBookingTicket(booking) {
+    if (!booking) return null;
+
+    if (booking.status === "Cancelled") {
+        const error = new Error("Cannot generate an e-ticket for a cancelled booking.");
+        error.statusCode = 400;
+        throw error;
+    }
+
+    if (booking.ticket_number && booking.ticket_token) {
+        return booking;
+    }
+
+    const ticketNumber = booking.ticket_number || generate5DigitTicketNumber(db);
+    const ticketToken = booking.ticket_token || generateUniqueTicketToken();
+
+    db.prepare(`
+        UPDATE bookings
+        SET ticket_number = COALESCE(ticket_number, ?),
+            ticket_token = COALESCE(ticket_token, ?),
+            status = CASE
+                WHEN status = 'New' OR status = 'Payment Pending' THEN 'Payment Collected'
+                ELSE status
+            END,
+            payment_collected_at = COALESCE(payment_collected_at, CURRENT_TIMESTAMP)
+        WHERE id = ?
+    `).run(ticketNumber, ticketToken, booking.id);
+
+    const updated = db.prepare("SELECT * FROM bookings WHERE id = ?").get(booking.id);
+
+    if (updated) {
+        broadcastAdminEvent({
+            type: "booking_updated",
+            booking: updated
+        });
+    }
+
+    return updated;
+}
+
 // Send booking confirmation WhatsApp message
 async function sendGuestWhatsAppConfirmation({
     phoneNumber,
@@ -461,10 +554,12 @@ async function sendGuestETicket(booking) {
         ? `${booking.checkin} to ${booking.checkout}`
         : "Not applicable";
 
+    const recipient = normalizeWhatsAppNumber(booking.whatsapp);
+
     const payload = {
         messaging_product: "whatsapp",
         recipient_type: "individual",
-        to: booking.whatsapp,
+        to: recipient,
         type: "template",
         template: {
             name: WHATSAPP_TICKET_TEMPLATE_NAME,
@@ -521,6 +616,70 @@ async function sendGuestETicket(booking) {
     };
 }
 
+// Public e-ticket share link (one stable, unguessable URL per guest)
+app.get("/t/:token", (req, res) => {
+    res.sendFile(path.join(__dirname, "public", "ticket.html"));
+});
+
+app.get("/api/ticket/:token", (req, res) => {
+    try {
+        const token = String(req.params.token || "").trim().toLowerCase();
+
+        if (!/^[a-f0-9]{16,64}$/.test(token)) {
+            return res.status(400).json({
+                success: false,
+                message: "This e-ticket link is invalid."
+            });
+        }
+
+        const booking = db.prepare(
+            "SELECT * FROM bookings WHERE ticket_token = ?"
+        ).get(token);
+
+        if (!booking || !booking.ticket_number) {
+            return res.status(404).json({
+                success: false,
+                message: "We could not find this e-ticket."
+            });
+        }
+
+        res.set("Cache-Control", "no-store");
+
+        res.json({
+            success: true,
+            ticket: {
+                guestName: booking.full_name,
+                ticketNumber: booking.ticket_number,
+                passCode: String(booking.ticket_number).slice(-5),
+                reference: booking.ref_number,
+                packageCode: booking.package,
+                packageName: getPackageLabel(booking.package),
+                stayDays: booking.stay_days,
+                checkin: booking.checkin,
+                checkout: booking.checkout,
+                totalAmount: booking.total_amount,
+                status: booking.status,
+                issuedAt: booking.payment_collected_at || booking.created_at,
+                event: {
+                    name: "New Year's Eve Gala Celebration 2027",
+                    date: "31 Dec 2026",
+                    time: "7:00 PM onwards",
+                    venue: "Byrapura Village, Sagara Taluk, Shivamogga",
+                    contacts: "+91 73777 34777 / +91 90368 54888",
+                    website: "sahyadriresort.com"
+                },
+                ticketUrl: buildTicketUrl(req, booking)
+            }
+        });
+    } catch (error) {
+        console.error("Public ticket lookup error:", error);
+        res.status(500).json({
+            success: false,
+            message: "Unable to load this e-ticket."
+        });
+    }
+});
+
 // Packages API
 app.get("/api/packages", (req, res) => {
     try {
@@ -539,6 +698,69 @@ app.get("/api/admin/packages", requireAdmin, (req, res) => {
     } catch (error) {
         console.error("Admin fetch packages error:", error);
         res.status(500).json({ success: false, message: "Unable to load packages." });
+    }
+});
+
+app.post("/api/admin/packages", requireAdmin, (req, res) => {
+    try {
+        const items = Array.isArray(req.body && req.body.packages) ? req.body.packages : null;
+
+        if (!items || !items.length) {
+            return res.status(400).json({
+                success: false,
+                message: "Provide at least one package to update."
+            });
+        }
+
+        const normalized = [];
+        for (const item of items) {
+            const code = item && typeof item.code === "string" ? item.code.trim() : "";
+            const name = item && typeof item.name === "string" ? item.name.trim() : "";
+            const numPrice = Number(item && item.price);
+            const description = item && typeof item.description === "string" ? item.description.trim() : null;
+
+            if (!code || !name || !Number.isInteger(numPrice) || numPrice <= 0) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Each package needs a valid code, name, and positive price."
+                });
+            }
+
+            normalized.push({ code, name, price: numPrice, description });
+        }
+
+        const existingCodes = new Set(db.prepare("SELECT code FROM packages").all().map(p => p.code));
+        const missing = normalized.find(item => !existingCodes.has(item.code));
+        if (missing) {
+            return res.status(404).json({ success: false, message: `Package ${missing.code} not found.` });
+        }
+
+        const updatePackage = db.prepare(`
+            UPDATE packages
+            SET name = ?, price = ?, description = COALESCE(?, description)
+            WHERE code = ?
+        `);
+
+        const applyUpdates = db.transaction((rows) => {
+            rows.forEach(row => updatePackage.run(row.name, row.price, row.description, row.code));
+        });
+        applyUpdates(normalized);
+
+        const updatedPackages = db.prepare("SELECT * FROM packages ORDER BY sort_order ASC, id ASC").all();
+
+        broadcastAdminEvent({
+            type: "packages_updated",
+            packages: updatedPackages
+        });
+
+        res.json({
+            success: true,
+            message: `${normalized.length} package${normalized.length === 1 ? "" : "s"} updated.`,
+            packages: updatedPackages
+        });
+    } catch (error) {
+        console.error("Admin bulk update packages error:", error);
+        res.status(500).json({ success: false, message: "Unable to update packages." });
     }
 });
 
@@ -853,7 +1075,10 @@ app.get("/api/admin/events", requireAdmin, (req, res) => {
 app.get("/api/admin/bookings", requireAdmin, (req, res) => {
     const bookings = db.prepare(`
         SELECT * FROM bookings ORDER BY id DESC
-    `).all();
+    `).all().map(booking => ({
+        ...booking,
+        ticket_url: buildTicketUrl(req, booking)
+    }));
 
     res.json({
         success: true,
@@ -928,31 +1153,219 @@ function generate5DigitTicketNumber(dbInstance, year = new Date().getFullYear())
     return ticketNum;
 }
 
-function buildWhatsAppUrl(booking) {
-    const cleanPhone = String(booking.whatsapp || "").replace(/\D/g, "").slice(-10);
-    const isTicket = Boolean(booking.ticket_number);
-    let msg = "";
-    if (isTicket) {
-        msg = `Hello ${booking.full_name},\n\nYour Entry E-Ticket for Lords Sahyadri Resort - New Year's Eve Gala Celebration 2027 is confirmed!\n\nTicket Number: ${booking.ticket_number}\nBooking Reference: ${booking.ref_number}\nPackage: ${booking.package}\nTotal Amount: INR ${booking.total_amount}\n\nPlease present this E-Ticket at entrance on 31st Dec 2026.\n\nResort Contacts: +91 73777 34777 / +91 90368 54888\nWebsite: sahyadriresort.com`;
-    } else {
-        msg = `Hello ${booking.full_name},\n\nThank you for registering for Lords Sahyadri Resort - New Year's Eve Gala Celebration 2027.\n\nBooking Reference: ${booking.ref_number}\nPackage: ${booking.package}\nTotal Amount: INR ${booking.total_amount}\nStatus: PAYMENT PENDING\n\nResort Contacts: +91 73777 34777 / +91 90368 54888\nWebsite: sahyadriresort.com`;
+const DEFAULT_PACKAGE_NAMES = {
+    stag: "Stag Entry",
+    couple: "Couple Entry",
+    couple_stay: "Couple with Stay"
+};
+
+function getPackageLabel(code) {
+    try {
+        const row = db.prepare("SELECT name FROM packages WHERE code = ?").get(code);
+        if (row && row.name) return row.name;
+    } catch (error) {
+        // Fall through to the defaults below.
     }
-    return `https://api.whatsapp.com/send?phone=91${cleanPhone}&text=${encodeURIComponent(msg)}`;
+    return DEFAULT_PACKAGE_NAMES[code] || code || "-";
 }
 
-function buildMailtoUrl(booking) {
-    const isTicket = Boolean(booking.ticket_number);
-    const subject = isTicket 
-        ? `Official E-Ticket: ${booking.ticket_number} - Lords Sahyadri Resort`
-        : `Registration Confirmation: ${booking.ref_number} - Lords Sahyadri Resort`;
-    
-    let body = "";
-    if (isTicket) {
-        body = `Dear ${booking.full_name},\n\nYour Entry E-Ticket for Lords Sahyadri Resort New Year's Eve Gala 2027 is confirmed.\n\nTicket Number: ${booking.ticket_number}\nBooking Reference: ${booking.ref_number}\nPackage: ${booking.package}\nTotal Amount: INR ${booking.total_amount}\n\nPlease present this ticket upon arrival at Byrapura Village, Sagara Taluk, Shivamogga.\n\nWarm regards,\nLords Sahyadri Resort\n+91 73777 34777 / +91 90368 54888\nsahyadriresort.com`;
-    } else {
-        body = `Dear ${booking.full_name},\n\nThank you for registering for Lords Sahyadri Resort New Year's Eve Gala 2027.\n\nBooking Reference: ${booking.ref_number}\nPackage: ${booking.package}\nTotal Amount: INR ${booking.total_amount}\nPayment Status: Pending\n\nWarm regards,\nLords Sahyadri Resort\n+91 73777 34777 / +91 90368 54888\nsahyadriresort.com`;
+function getStayLabel(booking) {
+    if (!booking.checkin || !booking.checkout) return "Not applicable";
+    const nights = Number(booking.stay_days) > 0 ? Number(booking.stay_days) : 1;
+    return `${booking.checkin} to ${booking.checkout} (${nights} night${nights === 1 ? "" : "s"})`;
+}
+
+function getPdfAttachment(req) {
+    const encoded = String(req.body && req.body.pdfBase64 || "");
+    if (!encoded || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+        const error = new Error("A valid PDF attachment is required.");
+        error.statusCode = 400;
+        throw error;
     }
-    return `mailto:${encodeURIComponent(booking.email || "")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+    const pdf = Buffer.from(encoded, "base64");
+    if (pdf.length > 5 * 1024 * 1024) {
+        const error = new Error("PDF attachments must be 5 MB or smaller.");
+        error.statusCode = 413;
+        throw error;
+    }
+    if (pdf.subarray(0, 5).toString("ascii") !== "%PDF-") {
+        const error = new Error("The attachment is not a valid PDF.");
+        error.statusCode = 400;
+        throw error;
+    }
+    return pdf;
+}
+
+function getDocumentFileName(type, booking) {
+    const reference = String(booking.ref_number || "LSR").replace(/[^A-Za-z0-9_-]/g, "");
+    return type === "ticket"
+        ? `E_Ticket_${String(booking.ticket_number || reference).replace(/[^A-Za-z0-9_-]/g, "")}.pdf`
+        : `Registration_Confirmation_${reference}.pdf`;
+}
+
+function getGuestMessage(booking, type, ticketUrl) {
+    const isTicket = type === "ticket";
+    const paymentStatus = isTicket
+        ? "Completed"
+        : booking.status === "Cancelled"
+            ? "Cancelled"
+            : /COMPLETED|COLLECTED|CONFIRMED|APPROVED/i.test(String(booking.status || ""))
+                ? "Completed"
+                : "Pending";
+    const lines = [
+        `Hello ${booking.full_name},`,
+        "",
+        isTicket
+            ? "Your Lords Sahyadri Resort entry e-ticket is ready. The PDF is attached."
+            : "Your Lords Sahyadri Resort registration is confirmed. Your confirmation PDF is attached.",
+        "",
+        `Guest: ${booking.full_name || "-"}`,
+        `Booking reference: ${booking.ref_number || "-"}`,
+        ...(isTicket ? [`Ticket number: ${booking.ticket_number || "-"}`, `Pass code: ${String(booking.ticket_number || "").slice(-5) || "-"}`] : []),
+        `WhatsApp: +91 ${booking.whatsapp || "-"}`,
+        `Email: ${booking.email || "-"}`,
+        `Date of birth / age: ${booking.dob || "-"} / ${booking.age || "-"} years`,
+        `Anniversary: ${booking.anniversary || "Not provided"}`,
+        `Package: ${getPackageLabel(booking.package)}`,
+        `Stay: ${getStayLabel(booking)}`,
+        `Total amount: INR ${Number(booking.total_amount || 0).toLocaleString("en-IN")}`,
+        `Payment status: ${paymentStatus}`,
+        ...(isTicket ? [`View e-ticket: ${ticketUrl}`] : ["Entry requires the official e-ticket issued after payment verification."]),
+        "",
+        "Event: 31 December 2026, 7:00 PM onwards",
+        "Venue: Byrapura Village, Sagara Taluk, Shivamogga, Karnataka",
+        "Contact: +91 73777 34777 / +91 90368 54888",
+        "Website: sahyadriresort.com",
+        "",
+        "Warm regards,",
+        "Lords Sahyadri Resort"
+    ];
+    return lines.join("\n");
+}
+
+async function sendWhatsAppDocument(booking, type, pdf, filename) {
+    const {
+        WHATSAPP_ACCESS_TOKEN,
+        WHATSAPP_PHONE_NUMBER_ID,
+        WHATSAPP_DOCUMENT_TEMPLATE_NAME,
+        WHATSAPP_TICKET_DOCUMENT_TEMPLATE_NAME,
+        WHATSAPP_TEMPLATE_LANGUAGE = "en",
+        WHATSAPP_API_VERSION = "v23.0"
+    } = process.env;
+    const templateName = type === "ticket"
+        ? WHATSAPP_TICKET_DOCUMENT_TEMPLATE_NAME
+        : WHATSAPP_DOCUMENT_TEMPLATE_NAME;
+
+    if (!WHATSAPP_ACCESS_TOKEN || !WHATSAPP_PHONE_NUMBER_ID || !templateName) {
+        const error = new Error("WhatsApp document delivery is not configured. Configure the API credentials and approved document-header template.");
+        error.statusCode = 503;
+        throw error;
+    }
+
+    const recipient = normalizeWhatsAppNumber(booking.whatsapp);
+    const form = new FormData();
+    form.append("messaging_product", "whatsapp");
+    form.append("file", new Blob([pdf], { type: "application/pdf" }), filename);
+    const uploadResponse = await fetch(
+        `https://graph.facebook.com/${WHATSAPP_API_VERSION}/${WHATSAPP_PHONE_NUMBER_ID}/media`,
+        {
+            method: "POST",
+            headers: { Authorization: `Bearer ${WHATSAPP_ACCESS_TOKEN}` },
+            body: form
+        }
+    );
+    const uploadResult = await uploadResponse.json();
+    if (!uploadResponse.ok || !uploadResult.id) {
+        console.error("WhatsApp PDF upload error:", uploadResult);
+        const error = new Error(uploadResult.error && uploadResult.error.message || "WhatsApp could not accept the PDF attachment.");
+        error.statusCode = 502;
+        throw error;
+    }
+
+    const packageNames = {
+        stag: "Stag Entry",
+        couple: "Couple Entry",
+        couple_stay: "Couple with Stay"
+    };
+    const stay = getStayLabel(booking);
+    const bodyParameters = type === "ticket"
+        ? [
+            booking.full_name || "-",
+            booking.ticket_number || "-",
+            packageNames[booking.package] || booking.package || "-",
+            stay,
+            `INR ${Number(booking.total_amount || 0).toLocaleString("en-IN")}`
+        ]
+        : [
+            booking.full_name || "-",
+            booking.ref_number || "-",
+            packageNames[booking.package] || booking.package || "-",
+            stay,
+            `INR ${Number(booking.total_amount || 0).toLocaleString("en-IN")}`
+        ];
+    const payload = {
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        to: recipient,
+        type: "template",
+        template: {
+            name: templateName,
+            language: { code: WHATSAPP_TEMPLATE_LANGUAGE },
+            components: [
+                {
+                    type: "header",
+                    parameters: [{
+                        type: "document",
+                        document: { id: uploadResult.id, filename }
+                    }]
+                },
+                {
+                    type: "body",
+                    parameters: bodyParameters.map(text => ({ type: "text", text: String(text) }))
+                }
+            ]
+        }
+    };
+    const messageResponse = await fetch(
+        `https://graph.facebook.com/${WHATSAPP_API_VERSION}/${WHATSAPP_PHONE_NUMBER_ID}/messages`,
+        {
+            method: "POST",
+            headers: {
+                Authorization: `Bearer ${WHATSAPP_ACCESS_TOKEN}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(payload)
+        }
+    );
+    const messageResult = await messageResponse.json();
+    if (!messageResponse.ok) {
+        console.error("WhatsApp document message error:", messageResult);
+        const error = new Error(messageResult.error && messageResult.error.message || "WhatsApp could not send the document and confirmation details.");
+        error.statusCode = 502;
+        throw error;
+    }
+}
+
+function createEmailTransporter() {
+    const { SMTP_HOST, SMTP_PORT = "587", SMTP_SECURE, SMTP_USER, SMTP_PASS, EMAIL_FROM } = process.env;
+    const port = Number(SMTP_PORT);
+    if (!SMTP_HOST || !EMAIL_FROM || !Number.isInteger(port) || port < 1 || port > 65535) {
+        const error = new Error("Email delivery is not configured. Set SMTP_HOST, SMTP_PORT, and EMAIL_FROM.");
+        error.statusCode = 503;
+        throw error;
+    }
+    if (Boolean(SMTP_USER) !== Boolean(SMTP_PASS)) {
+        const error = new Error("Configure both SMTP_USER and SMTP_PASS, or leave both blank for an unauthenticated SMTP relay.");
+        error.statusCode = 503;
+        throw error;
+    }
+    return nodemailer.createTransport({
+        host: SMTP_HOST,
+        port,
+        secure: SMTP_SECURE === "true" || port === 465,
+        ...(SMTP_USER ? { auth: { user: SMTP_USER, pass: SMTP_PASS } } : {})
+    });
 }
 
 // Generate E-Ticket for a booking
@@ -973,16 +1386,19 @@ app.post("/api/admin/bookings/:id/generate-ticket", requireAdmin, (req, res) => 
         }
 
         const ticketNumber = booking.ticket_number || generate5DigitTicketNumber(db);
+        const ticketToken = booking.ticket_token || generateUniqueTicketToken();
 
         db.prepare(`
             UPDATE bookings
             SET ticket_number = COALESCE(ticket_number, ?),
+                ticket_token = COALESCE(ticket_token, ?),
                 status = CASE WHEN status = 'New' OR status = 'Payment Pending' THEN 'Payment Collected' ELSE status END,
                 payment_collected_at = COALESCE(payment_collected_at, CURRENT_TIMESTAMP)
             WHERE id = ?
-        `).run(ticketNumber, id);
+        `).run(ticketNumber, ticketToken, id);
 
         const updatedBooking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(id);
+        const ticketUrl = buildTicketUrl(req, updatedBooking);
 
         broadcastAdminEvent({
             type: "booking_updated",
@@ -992,6 +1408,7 @@ app.post("/api/admin/bookings/:id/generate-ticket", requireAdmin, (req, res) => 
         res.json({
             success: true,
             ticketNumber,
+            ticketUrl,
             message: `E-Ticket ${ticketNumber} generated successfully.`,
             booking: updatedBooking
         });
@@ -1001,57 +1418,65 @@ app.post("/api/admin/bookings/:id/generate-ticket", requireAdmin, (req, res) => 
     }
 });
 
-// Send WhatsApp notification
+// Send a booking document and its details through WhatsApp.
 app.post("/api/admin/bookings/:id/send-whatsapp", requireAdmin, async (req, res) => {
     try {
         const id = Number(req.params.id);
-        const booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(id);
-
+        if (!Number.isInteger(id) || id < 1) {
+            return res.status(400).json({ success: false, message: "Invalid booking ID." });
+        }
+        let booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(id);
         if (!booking) {
             return res.status(404).json({ success: false, message: "Booking not found." });
         }
 
-        let delivery;
-        if (booking.ticket_number) {
-            delivery = await sendGuestETicket(booking);
-        } else {
-            delivery = await sendGuestWhatsAppConfirmation({
-                phoneNumber: `91${booking.whatsapp}`,
-                fullName: booking.full_name,
-                referenceNumber: booking.ref_number,
-                selectedPackage: booking.package,
-                checkin: booking.checkin,
-                checkout: booking.checkout,
-                totalAmount: booking.total_amount
-            });
+        const requestedType = String((req.body && req.body.type) || "").toLowerCase();
+        if (requestedType !== "ticket" && requestedType !== "registration") {
+            return res.status(400).json({ success: false, message: "Choose a registration confirmation or e-ticket." });
+        }
+        const type = requestedType;
+
+        if (type === "ticket") {
+            booking = ensureBookingTicket(booking);
         }
 
-        if (delivery.sent && booking.ticket_number) {
+        const pdf = getPdfAttachment(req);
+        const filename = getDocumentFileName(type, booking);
+        await sendWhatsAppDocument(booking, type, pdf, filename);
+        if (type === "ticket") {
             db.prepare("UPDATE bookings SET ticket_whatsapp_sent = 1 WHERE id = ?").run(id);
+            booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(id);
         }
 
-        const whatsappUrl = buildWhatsAppUrl(booking);
-
+        const ticketUrl = buildTicketUrl(req, booking);
         res.json({
             success: true,
-            whatsappSent: delivery.sent,
-            whatsappConfigured: delivery.configured,
-            whatsappUrl,
-            message: delivery.sent ? "WhatsApp message sent successfully via API." : "WhatsApp Web URL generated.",
-            booking: db.prepare("SELECT * FROM bookings WHERE id = ?").get(id)
+            type,
+            ticketNumber: booking.ticket_number || null,
+            ticketUrl,
+            whatsappSent: true,
+            message: type === "ticket"
+                ? "E-ticket PDF and details sent on WhatsApp."
+                : "Registration confirmation PDF and details sent on WhatsApp.",
+            booking
         });
     } catch (error) {
         console.error("Send WhatsApp error:", error);
-        res.status(500).json({ success: false, message: "Unable to send WhatsApp message." });
+        res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.message || "Unable to send WhatsApp document."
+        });
     }
 });
 
-// Send Email notification
+// Send a booking document and its details through email.
 app.post("/api/admin/bookings/:id/send-email", requireAdmin, async (req, res) => {
     try {
         const id = Number(req.params.id);
-        const booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(id);
-
+        if (!Number.isInteger(id) || id < 1) {
+            return res.status(400).json({ success: false, message: "Invalid booking ID." });
+        }
+        let booking = db.prepare("SELECT * FROM bookings WHERE id = ?").get(id);
         if (!booking) {
             return res.status(404).json({ success: false, message: "Booking not found." });
         }
@@ -1060,29 +1485,50 @@ app.post("/api/admin/bookings/:id/send-email", requireAdmin, async (req, res) =>
             return res.status(400).json({ success: false, message: "Guest email is missing or invalid." });
         }
 
-        const mailtoUrl = buildMailtoUrl(booking);
-        const { SMTP_HOST, EMAIL_FROM } = process.env;
-
-        if (!SMTP_HOST || !EMAIL_FROM) {
-            return res.json({
-                success: true,
-                emailSent: false,
-                emailConfigured: false,
-                mailtoUrl,
-                message: `Mail client link generated for ${booking.email}.`
-            });
+        const requestedType = String((req.body && req.body.type) || "").toLowerCase();
+        if (requestedType !== "ticket" && requestedType !== "registration") {
+            return res.status(400).json({ success: false, message: "Choose a registration confirmation or e-ticket." });
         }
+        const type = requestedType;
+
+        if (type === "ticket") {
+            booking = ensureBookingTicket(booking);
+        }
+
+        const pdf = getPdfAttachment(req);
+        const filename = getDocumentFileName(type, booking);
+        const ticketUrl = buildTicketUrl(req, booking);
+        const transporter = createEmailTransporter();
+        const subject = type === "ticket"
+            ? `Your E-Ticket ${booking.ticket_number} - Lords Sahyadri Resort`
+            : `Registration Confirmation ${booking.ref_number || ""} - Lords Sahyadri Resort`;
+        await transporter.sendMail({
+            from: process.env.EMAIL_FROM,
+            to: booking.email,
+            subject,
+            text: getGuestMessage(booking, type, ticketUrl),
+            attachments: [{
+                filename,
+                content: pdf,
+                contentType: "application/pdf"
+            }]
+        });
 
         res.json({
             success: true,
+            type,
+            ticketNumber: booking.ticket_number || null,
+            ticketUrl,
             emailSent: true,
-            emailConfigured: true,
-            mailtoUrl,
-            message: `Email notification sent successfully to ${booking.email}.`
+            message: `PDF and booking details emailed to ${booking.email}.`,
+            booking
         });
     } catch (error) {
         console.error("Send Email error:", error);
-        res.status(500).json({ success: false, message: "Unable to send email notification." });
+        res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.message || "Unable to send email document."
+        });
     }
 });
 
@@ -1123,23 +1569,26 @@ app.post(
                 return res.json({
                     success: true,
                     ticketNumber: booking.ticket_number,
+                    ticketUrl: buildTicketUrl(req, booking),
                     whatsappSent: true,
                     message: "Payment is already recorded and the ticket was already sent."
                 });
             }
 
             const ticketNumber = booking.ticket_number || generate5DigitTicketNumber(db);
+            const ticketToken = booking.ticket_token || generateUniqueTicketToken();
 
             db.prepare(`
                 UPDATE bookings
                 SET status = 'Payment Collected',
                     ticket_number = COALESCE(ticket_number, ?),
+                    ticket_token = COALESCE(ticket_token, ?),
                     payment_collected_at = COALESCE(
                         payment_collected_at,
                         CURRENT_TIMESTAMP
                     )
                 WHERE id = ?
-            `).run(ticketNumber, id);
+            `).run(ticketNumber, ticketToken, id);
 
             let updatedBooking = db.prepare(
                 "SELECT * FROM bookings WHERE id = ?"
@@ -1188,6 +1637,7 @@ app.post(
             res.json({
                 success: true,
                 ticketNumber,
+                ticketUrl: buildTicketUrl(req, updatedBooking),
                 whatsappSent: delivery.sent,
                 whatsappConfigured: delivery.configured,
                 message: delivery.message

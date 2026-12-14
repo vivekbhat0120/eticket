@@ -758,23 +758,30 @@ body {
 /* =========================================
    RESORT FOOTER (FINAL REQUIREMENTS)
 ========================================= */
+/* =========================================
+   FOOTER: RESORT DETAILS & QR CODE
+========================================= */
 .resort-footer {
-    background: var(--brand-darker);
+    position: relative;
+    background: linear-gradient(180deg, #151107 0%, #0d0a04 100%);
     color: var(--text-light);
-    padding: 30px 18px 24px;
-    border-top: 3px solid var(--brand-gold);
+    padding: 34px 20px 24px;
+    border-top: 2px solid transparent;
+    border-image: linear-gradient(90deg, rgba(138,109,50,0.1), rgba(212,175,55,0.85) 50%, rgba(138,109,50,0.1)) 1;
 }
 
 .footer-grid {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 22px;
-    text-align: center;
+    gap: 26px;
+    align-items: center;
 }
 
 @media (min-width: 640px) {
     .footer-grid {
-        grid-template-columns: 1fr 1.4fr;
+        grid-template-columns: 170px 1fr;
+        gap: 30px;
+        align-items: start;
         text-align: left;
     }
 }
@@ -785,48 +792,119 @@ body {
     align-items: center;
     justify-content: center;
     gap: 10px;
+    text-align: center;
+}
+
+.footer-qr-card {
+    position: relative;
+    display: inline-flex;
+    padding: 8px;
+    background: #FFFFFF;
+    border-radius: var(--radius-md);
+    border: 2px solid rgba(212, 175, 55, 0.65);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 16px rgba(184, 144, 71, 0.15);
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.footer-qr-card:hover {
+    transform: translateY(-2px);
+    border-color: #D4AF37;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55), 0 0 20px rgba(212, 175, 55, 0.3);
 }
 
 .footer-qr-img {
-    width: 130px;
-    height: 130px;
+    width: 124px;
+    height: 124px;
     object-fit: contain;
-    background: #FFFFFF;
-    padding: 8px;
-    border-radius: var(--radius-sm);
-    border: 2px solid var(--brand-gold);
-    box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+    display: block;
+    border-radius: 4px;
 }
 
 .qr-caption {
-    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
     color: #D6CBB5;
     font-weight: 600;
+    letter-spacing: 0.2px;
 }
 
-.footer-info-col h4 {
+.qr-caption svg {
+    color: var(--brand-gold-light);
+    flex-shrink: 0;
+}
+
+.footer-info-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    text-align: left;
+}
+
+.footer-brand-header h4 {
     color: var(--brand-gold-light);
     font-size: 16px;
     font-weight: 700;
-    margin-bottom: 12px;
-    letter-spacing: 0.5px;
+    margin: 0 0 4px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.footer-tagline {
+    margin: 0;
+    font-size: 12px;
+    color: #A99F8D;
+    line-height: 1.4;
+}
+
+.contact-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
 }
 
 .contact-item {
     display: flex;
     align-items: flex-start;
-    gap: 8px;
-    margin-bottom: 10px;
+    gap: 12px;
     font-size: 13.5px;
     color: #E2D7C3;
-    line-height: 1.4;
+    line-height: 1.45;
+}
+
+.contact-icon-box {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: rgba(184, 144, 71, 0.12);
+    border: 1px solid rgba(184, 144, 71, 0.3);
+    color: var(--brand-gold-light);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+    transition: all 0.22s ease;
+}
+
+.contact-item:hover .contact-icon-box {
+    background: rgba(184, 144, 71, 0.25);
+    border-color: var(--brand-gold-light);
+    color: #FFFFFF;
+    transform: scale(1.06);
+}
+
+.contact-text {
+    flex: 1;
+    min-width: 0;
 }
 
 .contact-item a {
     color: #F8EDDB;
     text-decoration: none;
-    font-weight: 600;
-    transition: color 0.2s;
+    font-weight: 500;
+    transition: color 0.2s ease;
 }
 
 .contact-item a:hover {
@@ -834,13 +912,19 @@ body {
     text-decoration: underline;
 }
 
+.contact-divider {
+    color: rgba(214, 203, 181, 0.45);
+    margin: 0 6px;
+}
+
 .footer-bottom {
-    margin-top: 24px;
+    margin-top: 26px;
     padding-top: 16px;
-    border-top: 1px solid rgba(216, 201, 173, 0.2);
+    border-top: 1px solid rgba(216, 201, 173, 0.18);
     text-align: center;
-    font-size: 12px;
-    color: #A39A87;
+    font-size: 11.5px;
+    color: #8E8573;
+    line-height: 1.6;
 }
 </style>
 </head>
@@ -1042,39 +1126,69 @@ body {
         <div class="footer-grid">
 
             <div class="footer-qr-col">
-                <img src="image/siteqr.png" onerror="this.src='images/siteqr.png'" alt="Lords Sahyadri Resort Website QR" class="footer-qr-img">
-                <span class="qr-caption">Scan to Visit Official Website</span>
+                <div class="footer-qr-card">
+                    <img src="image/siteqr.png" onerror="this.src='images/siteqr.png'" alt="Lords Sahyadri Resort Website QR" class="footer-qr-img">
+                </div>
+                <span class="qr-caption">
+                    Scan to Visit Official Website
+                </span>
             </div>
 
             <div class="footer-info-col">
-                <h4>LORDS SAHYADRI RESORT</h4>
-
-                <div class="contact-item">
-                    <span>🌐</span>
-                    <div>
-                        <a href="https://sahyadriresort.com" target="_blank" rel="noopener">sahyadriresort.com</a>
-                    </div>
+                <div class="footer-brand-header">
+                    <h4>Lords Sahyadri Resort</h4>
+                    <p class="footer-tagline">Byrapura, Sagara Taluk, Shivamogga • Luxury Nature & Event Destination</p>
                 </div>
 
-                <div class="contact-item">
-                    <span>📞</span>
-                    <div>
-                        <a href="tel:+917377734777">+91 73777 34777</a> &bull;
-                        <a href="tel:+919036854888">+91 90368 54888</a>
+                <div class="contact-list">
+                    <div class="contact-item">
+                        <span class="contact-icon-box" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="2" y1="12" x2="22" y2="12"></line>
+                                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                            </svg>
+                        </span>
+                        <div class="contact-text">
+                            <a href="https://sahyadriresort.com" target="_blank" rel="noopener">sahyadriresort.com</a>
+                        </div>
                     </div>
-                </div>
 
-                <div class="contact-item">
-                    <span>✉️</span>
-                    <div>
-                        <a href="mailto:gmlsrs@lordshotels.com">gmlsrs@lordshotels.com</a>
+                    <div class="contact-item">
+                        <span class="contact-icon-box" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                            </svg>
+                        </span>
+                        <div class="contact-text">
+                            <a href="tel:+917377734777">+91 73777 34777</a>
+                            <span class="contact-divider" aria-hidden="true">•</span>
+                            <a href="tel:+919036854888">+91 90368 54888</a>
+                        </div>
                     </div>
-                </div>
 
-                <div class="contact-item">
-                    <span>📍</span>
-                    <div>
-                        Byrapura Village, Sagara Taluk, Shivamogga District, Karnataka 577412
+                    <div class="contact-item">
+                        <span class="contact-icon-box" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                                <polyline points="22,6 12,13 2,6"></polyline>
+                            </svg>
+                        </span>
+                        <div class="contact-text">
+                            <a href="mailto:gmlsrs@lordshotels.com">gmlsrs@lordshotels.com</a>
+                        </div>
+                    </div>
+
+                    <div class="contact-item">
+                        <span class="contact-icon-box" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                <circle cx="12" cy="10" r="3"></circle>
+                            </svg>
+                        </span>
+                        <div class="contact-text">
+                            <a href="https://maps.google.com/?q=Lords+Sahyadri+Resort+Shivamogga" target="_blank" rel="noopener" title="Open Resort Location in Google Maps">Byrapura Village, Sagara Taluk, Shivamogga District, Karnataka 577412</a>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1494,218 +1608,191 @@ async function generateConfirmationPDF(booking) {
         format: "a4"
     });
 
-    const pageWidth = doc.internal.pageSize.getWidth(); // 210mm
-    const margin = 16;
-    const contentWidth = pageWidth - (margin * 2);
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const margin = 15;
+    const contentWidth = pageWidth - margin * 2;
+    const navy = [20, 33, 54];
+    const gold = [177, 139, 66];
+    const ink = [37, 45, 56];
+    const muted = [105, 115, 128];
+    const line = [225, 228, 232];
 
-    // 1. Top Header Banner
-    const headerHeight = 42;
-    doc.setFillColor(26, 22, 8); // #1A1608
-    doc.rect(0, 0, pageWidth, headerHeight, "F");
+    doc.setFillColor(250, 249, 246);
+    doc.rect(0, 0, pageWidth, pageHeight, "F");
+    doc.setFillColor(...navy);
+    doc.rect(0, 0, pageWidth, 43, "F");
+    doc.setFillColor(...gold);
+    doc.rect(0, 43, pageWidth, 1.5, "F");
 
-    doc.setFillColor(138, 109, 50); // Gold accent line
-    doc.rect(0, headerHeight, pageWidth, 2.5, "F");
-
-    // Resort Logo in the Header
+    let headerTextX = margin;
     if (preloadedLogoBase64) {
         try {
             doc.setFillColor(255, 255, 255);
-            doc.roundedRect(margin, 6, 30, 30, 2, 2, "F");
-            doc.addImage(preloadedLogoBase64, "JPEG", margin + 1.5, 7.5, 27, 27 * (493 / 532));
+            doc.roundedRect(margin, 7, 27, 27, 2, 2, "F");
+            doc.addImage(preloadedLogoBase64, "JPEG", margin + 1.5, 8.5, 24, 24);
+            headerTextX = margin + 34;
         } catch (e) {
             console.warn("Could not render logo in PDF header:", e);
         }
     }
 
-    const headerTextX = preloadedLogoBase64 ? margin + 34 : margin;
-    doc.setTextColor(248, 237, 219);
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(15);
+    doc.setFontSize(14);
+    doc.setTextColor(238, 222, 184);
     doc.text("LORDS SAHYADRI RESORT", headerTextX, 16);
-
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(10);
-    doc.setTextColor(230, 220, 200);
-    doc.text("NEW YEAR'S EVE GALA CELEBRATION 2027", headerTextX, 23);
-
     doc.setFontSize(8.5);
-    doc.text("Event Date: 31st December 2026 | 7:00 PM Onwards", headerTextX, 30);
+    doc.setTextColor(229, 232, 237);
+    doc.text("NEW YEAR'S EVE GALA CELEBRATION 2027", headerTextX, 23);
+    doc.setFontSize(8);
+    doc.setTextColor(190, 198, 208);
+    doc.text("31 December 2026  |  7:00 PM onwards  |  Byrapura, Shivamogga", headerTextX, 30);
 
-    // 2. Document Title
-    let y = 54;
     doc.setFont("helvetica", "bold");
     doc.setFontSize(16);
-    doc.setTextColor(26, 22, 8);
-    doc.text("REGISTRATION CONFIRMATION", margin, y);
-
-    y += 8;
-    // 3. Reference & Status Box
-    doc.setFillColor(248, 237, 219);
-    doc.setDrawColor(216, 201, 173);
-    doc.roundedRect(margin, y, contentWidth, 20, 2, 2, "FD");
-
-    doc.setFontSize(9.5);
-    doc.setTextColor(117, 109, 91);
-    doc.text("BOOKING REFERENCE NUMBER", margin + 6, y + 7.5);
-
-    doc.setFontSize(14);
-    doc.setFont("helvetica", "bold");
-    doc.setTextColor(138, 109, 50);
-    doc.text(booking.ref_number || "LSR-2026-PENDING", margin + 6, y + 15.5);
-
-    // Status Pill on right
-    doc.setFillColor(254, 243, 199);
-    doc.setDrawColor(245, 158, 11);
-    doc.roundedRect(pageWidth - margin - 64, y + 4.5, 58, 11, 2, 2, "FD");
-
-    doc.setFontSize(8.5);
-    doc.setFont("helvetica", "bold");
-    doc.setTextColor(180, 83, 9);
-    doc.text("PAYMENT PENDING", pageWidth - margin - 35, y + 11.5, { align: "center" });
-
-    // 4. IMPORTANT DISCLAIMER BANNER (Requirement 8)
-    y += 25;
-    doc.setFillColor(254, 242, 242);
-    doc.setDrawColor(239, 68, 68);
-    doc.roundedRect(margin, y, contentWidth, 16, 2, 2, "FD");
-
-    doc.setFontSize(8.5);
-    doc.setFont("helvetica", "bold");
-    doc.setTextColor(185, 28, 28);
-    doc.text("IMPORTANT: THIS IS ONLY A REGISTRATION CONFIRMATION, NOT AN ENTRY TICKET.", margin + 5, y + 6);
-
+    doc.setTextColor(...ink);
+    doc.text("Registration confirmation", margin, 56);
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.setTextColor(120, 30, 30);
-    doc.text("This document confirms your booking enquiry. Official E-Tickets will be issued upon payment verification.", margin + 5, y + 11.5);
+    doc.setFontSize(8.5);
+    doc.setTextColor(...muted);
+    doc.text("Your booking details are confirmed. Keep this document for your records.", margin, 62);
 
-    // 5. Section: Guest Details
-    y += 21;
-    doc.setFillColor(26, 22, 8);
-    doc.rect(margin, y, contentWidth, 7, "F");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(9.5);
-    doc.setTextColor(255, 255, 255);
-    doc.text("GUEST REGISTRATION DETAILS", margin + 4, y + 5);
-
-    y += 7;
-    doc.setDrawColor(216, 201, 173);
+    let y = 69;
     doc.setFillColor(255, 255, 255);
-    doc.rect(margin, y, contentWidth, 40, "FD");
+    doc.setDrawColor(...line);
+    doc.roundedRect(margin, y, contentWidth, 22, 3, 3, "FD");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7);
+    doc.setTextColor(...muted);
+    doc.text("BOOKING REFERENCE", margin + 6, y + 7);
+    doc.setFontSize(13);
+    doc.setTextColor(...navy);
+    doc.text(String(booking.ref_number || "LSR-2026-PENDING"), margin + 6, y + 16);
+    doc.setFillColor(249, 243, 229);
+    doc.roundedRect(pageWidth - margin - 50, y + 5, 45, 12, 3, 3, "F");
+    doc.setFontSize(7);
+    doc.setTextColor(128, 93, 34);
+    doc.text("PAYMENT PENDING", pageWidth - margin - 27.5, y + 12.5, { align: "center" });
+
+    y = 96;
+    doc.setFillColor(255, 248, 234);
+    doc.setDrawColor(239, 222, 185);
+    doc.roundedRect(margin, y, contentWidth, 18, 2, 2, "FD");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.8);
+    doc.setTextColor(119, 83, 25);
+    doc.text("PLEASE NOTE", margin + 5, y + 6);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.4);
+    doc.setTextColor(91, 73, 43);
+    doc.text(doc.splitTextToSize(
+        "This is a registration confirmation, not an entry ticket. Your official e-ticket will be issued after payment verification.",
+        contentWidth - 10
+    ).slice(0, 2), margin + 5, y + 12);
+
+    y = 120;
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(...line);
+    doc.roundedRect(margin, y, contentWidth, 54, 3, 3, "FD");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.5);
+    doc.setTextColor(...navy);
+    doc.text("GUEST DETAILS", margin + 5, y + 7);
+    doc.setDrawColor(...line);
+    doc.line(margin + 5, y + 10, pageWidth - margin - 5, y + 10);
 
     const guestFields = [
-        ["Guest Full Name", booking.full_name || "-"],
-        ["WhatsApp Number", "+91 " + (booking.whatsapp || "-")],
-        ["Email Address", booking.email || "-"],
-        ["Date of Birth (Age)", `${booking.dob || "-"} (${booking.age || "-"} Years)`],
-        ["Anniversary Date", booking.anniversary || "Not Provided"],
-        ["Registration Date", new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })]
+        ["GUEST NAME", booking.full_name || "-"],
+        ["WHATSAPP", `+91 ${booking.whatsapp || "-"}`],
+        ["EMAIL", booking.email || "-"],
+        ["DATE OF BIRTH / AGE", `${booking.dob || "-"}  |  ${booking.age || "-"} years`],
+        ["ANNIVERSARY", booking.anniversary || "Not provided"],
+        ["REGISTERED", new Date(booking.created_at || Date.now()).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })]
     ];
-
-    doc.setFontSize(9);
-    let rowY = y + 6;
     guestFields.forEach(([label, val], idx) => {
-        const colX = idx % 2 === 0 ? margin + 6 : margin + (contentWidth / 2) + 4;
-        if (idx % 2 === 0 && idx !== 0) rowY += 12;
-
+        const col = idx % 2;
+        const row = Math.floor(idx / 2);
+        const fieldX = margin + 5 + col * (contentWidth / 2);
+        const fieldY = y + 16 + row * 12;
+        const fieldWidth = contentWidth / 2 - 12;
         doc.setFont("helvetica", "bold");
-        doc.setTextColor(117, 109, 91);
-        doc.text(label + ":", colX, rowY);
-
+        doc.setFontSize(6.5);
+        doc.setTextColor(...muted);
+        doc.text(label, fieldX, fieldY);
         doc.setFont("helvetica", "normal");
-        doc.setTextColor(41, 35, 19);
-        doc.text(String(val), colX, rowY + 5);
+        doc.setFontSize(8);
+        doc.setTextColor(...ink);
+        doc.text(doc.splitTextToSize(String(val || "-"), fieldWidth).slice(0, 2), fieldX, fieldY + 4.5);
     });
 
-    // 6. Section: Package & Pricing
-    y += 45;
-    doc.setFillColor(26, 22, 8);
-    doc.rect(margin, y, contentWidth, 7, "F");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(9.5);
-    doc.setTextColor(255, 255, 255);
-    doc.text("PACKAGE & PAYMENT SUMMARY", margin + 4, y + 5);
-
-    y += 7;
+    y = 181;
     doc.setFillColor(255, 255, 255);
-    doc.rect(margin, y, contentWidth, 32, "FD");
-
-    doc.setFontSize(9);
+    doc.setDrawColor(...line);
+    doc.roundedRect(margin, y, contentWidth, 40, 3, 3, "FD");
     doc.setFont("helvetica", "bold");
-    doc.setTextColor(117, 109, 91);
-    doc.text("Selected Event Package:", margin + 6, y + 7);
-    doc.setFont("helvetica", "normal");
-    doc.setTextColor(41, 35, 19);
-    doc.text(booking.package_name || booking.package || "-", margin + 6, y + 13);
-
-    if (booking.checkin && booking.checkout) {
-        doc.setFont("helvetica", "bold");
-        doc.setTextColor(117, 109, 91);
-        doc.text("Stay Duration:", margin + 6, y + 19);
-        doc.setFont("helvetica", "normal");
-        doc.setTextColor(41, 35, 19);
-        doc.text(`${booking.checkin} to ${booking.checkout} (${booking.stay_days || 1} Night(s))`, margin + 6, y + 25);
-    }
-
-    // Price Box on right
-    doc.setFillColor(248, 237, 219);
-    doc.roundedRect(pageWidth - margin - 58, y + 5, 52, 22, 2, 2, "FD");
-
     doc.setFontSize(8.5);
+    doc.setTextColor(...navy);
+    doc.text("PACKAGE & PAYMENT", margin + 5, y + 7);
+    doc.setDrawColor(...line);
+    doc.line(margin + 5, y + 10, pageWidth - margin - 5, y + 10);
+    doc.setFontSize(6.5);
+    doc.setTextColor(...muted);
+    doc.text("SELECTED PACKAGE", margin + 5, y + 17);
     doc.setFont("helvetica", "bold");
-    doc.setTextColor(117, 109, 91);
-    doc.text("TOTAL AMOUNT", pageWidth - margin - 32, y + 11, { align: "center" });
-
-    doc.setFontSize(13);
-    doc.setTextColor(138, 109, 50);
-    doc.text(`INR ${Number(booking.total_amount || 0).toLocaleString("en-IN")}`, pageWidth - margin - 32, y + 19, { align: "center" });
-
-    // 7. Resort Contact Details & Location with siteqr.png (Requirement)
-    y += 37;
-    const contactBoxHeight = 40;
-    doc.setFillColor(248, 237, 219);
-    doc.roundedRect(margin, y, contentWidth, contactBoxHeight, 2, 2, "FD");
-
+    doc.setFontSize(9);
+    doc.setTextColor(...ink);
+    doc.text(String(booking.package_name || booking.package || "-"), margin + 5, y + 23);
+    if (booking.checkin && booking.checkout) {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7.5);
+        doc.setTextColor(...muted);
+        doc.text(`Stay: ${booking.checkin} to ${booking.checkout}  |  ${booking.stay_days || 1} night(s)`, margin + 5, y + 31);
+    }
+    doc.setFillColor(249, 246, 239);
+    doc.roundedRect(pageWidth - margin - 56, y + 14, 50, 20, 2, 2, "F");
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(9.5);
-    doc.setTextColor(138, 109, 50);
-    doc.text("RESORT CONTACT & LOCATION", margin + 6, y + 7);
+    doc.setFontSize(6.5);
+    doc.setTextColor(...muted);
+    doc.text("TOTAL AMOUNT", pageWidth - margin - 31, y + 20, { align: "center" });
+    doc.setFontSize(11);
+    doc.setTextColor(128, 93, 34);
+    doc.text(formatCurrency(booking.total_amount || 0), pageWidth - margin - 31, y + 29, { align: "center" });
 
-    doc.setFontSize(8);
+    y = 229;
+    doc.setFillColor(...navy);
+    doc.roundedRect(margin, y, contentWidth, 43, 3, 3, "F");
+    doc.setFillColor(...gold);
+    doc.rect(margin, y, 1.5, 43, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.5);
+    doc.setTextColor(238, 222, 184);
+    doc.text("RESORT & GUEST SUPPORT", margin + 6, y + 8);
     doc.setFont("helvetica", "normal");
-    doc.setTextColor(41, 35, 19);
-    doc.text("Website: sahyadriresort.com", margin + 6, y + 14);
-    doc.text("Contact Numbers: +91 73777 34777 / +91 90368 54888", margin + 6, y + 20);
-    doc.text("Email: gmlsrs@lordshotels.com", margin + 6, y + 26);
-    doc.text("Address: Byrapura Village, Sagara Taluk, Shivamogga, Karnataka 577412", margin + 6, y + 32);
-
-    // Site QR code inside RESORT CONTACT & LOCATION box
+    doc.setFontSize(7);
+    doc.setTextColor(255, 255, 255);
+    doc.text("Lords Sahyadri Resort, Byrapura Village, Sagara Taluk, Shivamogga, Karnataka 577412", margin + 6, y + 16);
+    doc.text("Call / WhatsApp: +91 73777 34777  |  +91 90368 54888", margin + 6, y + 23);
+    doc.text("gmlsrs@lordshotels.com  |  sahyadriresort.com", margin + 6, y + 30);
+    doc.setFontSize(6.8);
+    doc.setTextColor(210, 218, 228);
+    doc.text("Event: 31 December 2026, 7:00 PM onwards", margin + 6, y + 37);
     if (preloadedQrBase64) {
         try {
-            const qrBoxSize = 28;
-            const qrX = pageWidth - margin - qrBoxSize - 6;
-            const qrY = y + 5;
-
             doc.setFillColor(255, 255, 255);
-            doc.setDrawColor(216, 201, 173);
-            doc.roundedRect(qrX, qrY, qrBoxSize, qrBoxSize, 1.5, 1.5, "FD");
-            doc.addImage(preloadedQrBase64, "PNG", qrX + 1.5, qrY + 1.5, qrBoxSize - 3, qrBoxSize - 3);
-
-            doc.setFontSize(7);
-            doc.setFont("helvetica", "bold");
-            doc.setTextColor(117, 109, 91);
-            doc.text("sahyadriresort.com", qrX + (qrBoxSize / 2), qrY + qrBoxSize + 4, { align: "center" });
+            doc.roundedRect(pageWidth - margin - 36, y + 5, 31, 31, 2, 2, "F");
+            doc.addImage(preloadedQrBase64, "PNG", pageWidth - margin - 34.5, y + 6.5, 28, 28);
         } catch (e) {
             console.warn("Could not render QR code in PDF:", e);
         }
     }
 
-    // 8. Bottom Footer Bar
-    doc.setFillColor(26, 22, 8);
-    doc.rect(0, 285, pageWidth, 12, "F");
-    doc.setFontSize(7.5);
-    doc.setTextColor(216, 201, 173);
-    doc.text("Lords Sahyadri Resort © 2026. All rights reserved. • This is a registration confirmation, NOT an entry ticket.", pageWidth / 2, 292, { align: "center" });
+    doc.setDrawColor(...line);
+    doc.line(margin, 280, pageWidth - margin, 280);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(6.5);
+    doc.setTextColor(...muted);
+    doc.text("Registration confirmation only. Entry requires an official e-ticket issued after payment verification.", pageWidth / 2, 286, { align: "center" });
 
     const fileName = `Registration_Confirmation_${booking.ref_number || "LSR"}.pdf`;
     doc.save(fileName);

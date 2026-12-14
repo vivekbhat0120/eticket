@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Your E-Ticket | Lords Sahyadri Resort</title>
+    <link rel="icon" type="image/jpeg" href="/images/logo.jpeg">
+    <style>
+        :root {
+            --gold: #b8860b;
+            --gold-deep: #8a6d32;
+            --gold-soft: #eac56c;
+            --navy: #0f172a;
+            --ink: #1f2937;
+            --muted: #64748b;
+            --cream: #fdfbf7;
+            --line: #e8e0ce;
+            --ok: #15803d;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body { margin: 0; }
+
+        body {
+            min-height: 100vh;
+            padding: 28px 16px 44px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            color: #e5e7eb;
+            background:
+                radial-gradient(1100px 560px at 50% -12%, #24314b 0%, transparent 62%),
+                radial-gradient(760px 480px at 108% 108%, rgba(184, 134, 11, 0.28) 0%, transparent 58%),
+                #0b1120;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .ticket-shell {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        /* ---------- states ---------- */
+        .state-card {
+            width: 100%;
+            padding: 38px 24px;
+            border-radius: 22px;
+            text-align: center;
+            background: rgba(15, 23, 42, 0.72);
+            border: 1px solid rgba(234, 197, 108, 0.28);
+            box-shadow: 0 24px 60px rgba(2, 6, 23, 0.5);
+            backdrop-filter: blur(8px);
+        }
+        .state-card h1 { margin: 0 0 8px; font-size: 22px; color: #fff; }
+        .state-card p { margin: 0; font-size: 14px; line-height: 1.6; color: #b6c2d4; }
+        .state-icon {
+            width: 54px; height: 54px; margin: 0 auto 16px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 26px; font-weight: 800;
+            color: #fca5a5;
+            background: rgba(220, 38, 38, 0.14);
+            border: 1px solid rgba(248, 113, 113, 0.35);
+        }
+        .spinner {
+            width: 40px; height: 40px; margin: 0 auto 16px;
+            border-radius: 50%;
+            border: 3px solid rgba(234, 197, 108, 0.22);
+            border-top-color: var(--gold-soft);
+            animation: spin 0.9s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ---------- ticket ---------- */
+        .ticket-card {
+            width: 100%;
+            overflow: hidden;
+            border-radius: 26px;
+            background: var(--cream);
+            color: var(--ink);
+            border: 1px solid rgba(234, 197, 108, 0.55);
+            box-shadow: 0 30px 80px rgba(2, 6, 23, 0.6), 0 2px 0 rgba(255, 255, 255, 0.5) inset;
+        }
+
+        .tk-header {
+            position: relative;
+            padding: 20px 22px 22px;
+            background:
+                radial-gradient(520px 220px at 90% -30%, rgba(234, 197, 108, 0.22) 0%, transparent 70%),
+                linear-gradient(165deg, #111c31 0%, #0b1120 100%);
+            color: #fff;
+        }
+        .tk-header::after {
+            content: "";
+            position: absolute;
+            left: 0; right: 0; bottom: 0;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--gold-soft), transparent);
+        }
+
+        .tk-brand { display: flex; align-items: center; gap: 13px; }
+        .tk-logo {
+            width: 48px; height: 48px;
+            border-radius: 12px;
+            object-fit: cover;
+            background: #fff;
+            border: 1px solid rgba(234, 197, 108, 0.55);
+            flex: 0 0 auto;
+        }
+        .tk-resort {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0.07em;
+            color: var(--gold-soft);
+        }
+        .tk-event { margin: 3px 0 0; font-size: 11.5px; font-weight: 600; color: #fff; line-height: 1.35; }
+        .tk-when { margin: 3px 0 0; font-size: 10.5px; color: #9fb0c7; }
+
+        .tk-badge {
+            display: inline-block;
+            margin-top: 16px;
+            padding: 7px 12px;
+            border-radius: 999px;
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            color: #2b2003;
+            background: linear-gradient(180deg, #f3d98d, #eac56c);
+            box-shadow: 0 6px 16px rgba(234, 197, 108, 0.22);
+        }
+
+        .tk-body { padding: 22px; }
+
+        .tk-label {
+            margin: 0 0 4px;
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: 0.13em;
+            text-transform: uppercase;
+            color: #8a8273;
+        }
+        .tk-name {
+            margin: 0;
+            font-size: clamp(26px, 7.5vw, 34px);
+            line-height: 1.1;
+            letter-spacing: -0.02em;
+            color: var(--ink);
+            overflow-wrap: anywhere;
+        }
+        .tk-ref { margin: 7px 0 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+
+        .tk-hero {
+            display: flex;
+            align-items: stretch;
+            justify-content: space-between;
+            gap: 14px;
+            margin-top: 18px;
+            padding: 15px 16px;
+            border-radius: 16px;
+            background: linear-gradient(180deg, #fffdf9, #faf6ee);
+            border: 1px solid var(--line);
+        }
+        .tk-hero-main { min-width: 0; }
+        .tk-number {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 0.01em;
+            color: var(--ink);
+            overflow-wrap: anywhere;
+        }
+        .tk-issued { margin: 7px 0 0; font-size: 10.5px; color: var(--muted); }
+
+        .tk-pass {
+            flex: 0 0 auto;
+            min-width: 104px;
+            padding: 9px 12px;
+            border-radius: 12px;
+            text-align: center;
+            color: #fff;
+            background: linear-gradient(160deg, #17233a, #0b1120);
+            border: 1px solid rgba(234, 197, 108, 0.6);
+        }
+        .tk-pass span {
+            display: block;
+            font-size: 8.5px;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--gold-soft);
+        }
+        .tk-pass strong {
+            display: block;
+            margin-top: 4px;
+            font-size: 22px;
+            letter-spacing: 0.1em;
+            line-height: 1;
+        }
+
+        .tk-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 12px;
+        }
+        .tk-cell {
+            padding: 11px 13px;
+            border-radius: 13px;
+            background: #fff;
+            border: 1px solid var(--line);
+            min-width: 0;
+        }
+        .tk-cell span {
+            display: block;
+            margin-bottom: 4px;
+            font-size: 8.5px;
+            font-weight: 800;
+            letter-spacing: 0.11em;
+            text-transform: uppercase;
+            color: #8a8273;
+        }
+        .tk-cell strong {
+            display: block;
+            font-size: 12.5px;
+            line-height: 1.4;
+            color: var(--ink);
+            overflow-wrap: anywhere;
+        }
+        .status-pill {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 10.5px !important;
+            font-weight: 800;
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .status-pill.ok { background: #dcfce7; color: var(--ok); }
+        .status-pill.bad { background: #fee2e2; color: #b91c1c; }
+
+        .tk-qr-panel {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-top: 14px;
+            padding: 16px;
+            border-radius: 16px;
+            background: #fff;
+            border: 1px solid var(--gold-soft);
+        }
+        .tk-qr-copy { flex: 1 1 auto; min-width: 0; }
+        .tk-qr-title {
+            margin: 0 0 5px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--gold-deep);
+        }
+        .tk-qr-text { margin: 0 0 10px; font-size: 11.5px; line-height: 1.5; color: #4b5563; }
+        .tk-link-label {
+            margin: 0 0 3px;
+            font-size: 8.5px;
+            font-weight: 800;
+            letter-spacing: 0.11em;
+            text-transform: uppercase;
+            color: #8a8273;
+        }
+        .tk-link {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #1d4ed8;
+            text-decoration: none;
+            overflow-wrap: anywhere;
+        }
+        .tk-link:hover { text-decoration: underline; }
+
+        .tk-qr-box {
+            flex: 0 0 auto;
+            width: 116px; height: 116px;
+            padding: 7px;
+            border-radius: 12px;
+            background: #fff;
+            border: 1px solid var(--line);
+        }
+        .tk-qr-box img { width: 100%; height: 100%; display: block; border-radius: 6px; }
+
+        .tk-venue {
+            margin-top: 14px;
+            padding: 16px;
+            border-radius: 16px;
+            background: linear-gradient(160deg, #17233a, #0b1120);
+            color: #d7deea;
+            border: 1px solid rgba(234, 197, 108, 0.35);
+        }
+        .tk-venue-title {
+            margin: 0 0 7px;
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--gold-soft);
+        }
+        .tk-venue p { margin: 3px 0; font-size: 11px; line-height: 1.55; }
+
+        .tk-note {
+            margin: 14px 0 0;
+            font-size: 10px;
+            line-height: 1.55;
+            color: #8a8273;
+            text-align: center;
+        }
+
+        /* ---------- actions ---------- */
+        .actions {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+        }
+        .btn {
+            flex: 1 1 0;
+            min-height: 48px;
+            padding: 12px 16px;
+            border-radius: 13px;
+            border: 1px solid transparent;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-decoration: none;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+        }
+        .btn:hover { transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+        .btn-gold {
+            color: #241a02;
+            background: linear-gradient(180deg, #f3d98d, #eac56c);
+            box-shadow: 0 10px 24px rgba(234, 197, 108, 0.24);
+        }
+        .btn-outline {
+            color: #f2e6c9;
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(234, 197, 108, 0.42);
+        }
+        .btn-outline:hover { background: rgba(234, 197, 108, 0.1); }
+
+        .privacy {
+            margin: 0;
+            max-width: 460px;
+            text-align: center;
+            font-size: 10.5px;
+            line-height: 1.6;
+            color: #8b97a9;
+        }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: calc(22px + env(safe-area-inset-bottom));
+            transform: translateX(-50%);
+            z-index: 50;
+            padding: 11px 18px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #fff;
+            background: rgba(15, 23, 42, 0.94);
+            border: 1px solid rgba(234, 197, 108, 0.4);
+            box-shadow: 0 12px 30px rgba(2, 6, 23, 0.5);
+        }
+
+        @media (max-width: 430px) {
+            body { padding: 16px 12px 32px; }
+            .tk-body { padding: 18px 16px; }
+            .tk-header { padding: 16px 16px 18px; }
+            .tk-pass { min-width: 92px; padding: 8px 10px; }
+            .tk-pass strong { font-size: 19px; }
+            .tk-qr-panel { flex-direction: column-reverse; align-items: stretch; text-align: center; }
+            .tk-qr-box { align-self: center; width: 132px; height: 132px; }
+            .actions { flex-direction: column; }
+        }
+
+        @media print {
+            body {
+                padding: 0;
+                background: #fff;
+                color: #000;
+                display: block;
+            }
+            .ticket-shell { max-width: 100%; }
+            .actions, .privacy, .toast, .state-card { display: none !important; }
+            .ticket-card {
+                border-radius: 0;
+                border: 1px solid #d8c9ad;
+                box-shadow: none;
+                max-width: 100%;
+            }
+            .tk-header, .tk-venue, .tk-badge, .tk-pass, .status-pill {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .tk-qr-box { border-color: #ccc; }
+        }
+    </style>
+</head>
+<body>
+    <main class="ticket-shell">
+        <div id="loading" class="state-card">
+            <div class="spinner" aria-hidden="true"></div>
+            <p>Loading your e-ticket…</p>
+        </div>
+
+        <div id="errorCard" class="state-card" hidden>
+            <div class="state-icon" aria-hidden="true">!</div>
+            <h1>E-ticket not found</h1>
+            <p id="errorMessage">This e-ticket link is invalid or no longer available. Please contact the resort.</p>
+            <p style="margin-top:14px;font-size:12.5px;color:#8b97a9">Call / WhatsApp +91 73777 34777 · +91 90368 54888</p>
+        </div>
+
+        <article id="ticketCard" class="ticket-card" hidden>
+            <header class="tk-header">
+                <div class="tk-brand">
+                    <img class="tk-logo" src="/images/logo.jpeg" alt="Lords Sahyadri Resort">
+                    <div>
+                        <p class="tk-resort">LORDS SAHYADRI RESORT</p>
+                        <p class="tk-event">New Year's Eve Gala Celebration 2027</p>
+                        <p class="tk-when">31 December 2026 · 7:00 PM onwards</p>
+                    </div>
+                </div>
+                <span class="tk-badge">ENTRY E-TICKET</span>
+            </header>
+
+            <div class="tk-body">
+                <p class="tk-label">Ticket holder</p>
+                <h1 id="guestName" class="tk-name">Guest</h1>
+                <p id="bookingRef" class="tk-ref">Booking Ref · -</p>
+
+                <section class="tk-hero">
+                    <div class="tk-hero-main">
+                        <p class="tk-label">Ticket number</p>
+                        <p id="ticketNumber" class="tk-number">-</p>
+                        <p class="tk-issued">Issued <span id="issuedAt">-</span></p>
+                    </div>
+                    <div class="tk-pass">
+                        <span>Pass code</span>
+                        <strong id="passCode">-</strong>
+                    </div>
+                </section>
+
+                <section class="tk-grid">
+                    <div class="tk-cell">
+                        <span>Package</span>
+                        <strong id="packageName">-</strong>
+                    </div>
+                    <div class="tk-cell">
+                        <span>Amount</span>
+                        <strong id="amount">-</strong>
+                    </div>
+                    <div class="tk-cell">
+                        <span>Stay</span>
+                        <strong id="stay">-</strong>
+                    </div>
+                    <div class="tk-cell">
+                        <span>Payment status</span>
+                        <strong><span id="status" class="status-pill">-</span></strong>
+                    </div>
+                </section>
+
+                <section class="tk-qr-panel">
+                    <div class="tk-qr-copy">
+                        <p class="tk-qr-title">Scan at the entrance</p>
+                        <p class="tk-qr-text">Show this QR code at the gate. Our team will verify your pass and guide you in.</p>
+                        <p class="tk-link-label">Secure e-ticket link</p>
+                        <a id="ticketLink" class="tk-link" href="#">Open this e-ticket</a>
+                    </div>
+                    <div class="tk-qr-box">
+                        <img id="qrImage" alt="QR code for this e-ticket">
+                    </div>
+                </section>
+
+                <section class="tk-venue">
+                    <p class="tk-venue-title">Venue &amp; guest support</p>
+                    <p>Lords Sahyadri Resort, Byrapura Village, Sagara Taluk, Shivamogga, Karnataka 577412</p>
+                    <p>Call / WhatsApp · +91 73777 34777 · +91 90368 54888</p>
+                    <p>gmlsrs@lordshotels.com · sahyadriresort.com</p>
+                </section>
+
+                <p class="tk-note">Valid for the registered guest and package only. Non-transferable. Please carry a valid photo ID.</p>
+            </div>
+        </article>
+
+        <div id="actions" class="actions" hidden>
+            <button id="printBtn" class="btn btn-gold" type="button">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                Print / Save PDF
+            </button>
+            <button id="shareBtn" class="btn btn-outline" type="button">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
+                Share ticket
+            </button>
+        </div>
+
+        <p class="privacy">This e-ticket link is unique to this guest. Please do not forward it. If you did not register for this event, contact the resort.</p>
+    </main>
+
+    <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+
+    <script src="/js/qrcode.js"></script>
+    <script>
+        (function () {
+            const loading = document.getElementById("loading");
+            const errorCard = document.getElementById("errorCard");
+            const errorMessage = document.getElementById("errorMessage");
+            const ticketCard = document.getElementById("ticketCard");
+            const actions = document.getElementById("actions");
+            const toast = document.getElementById("toast");
+
+            let currentTicket = null;
+            let toastTimer = null;
+
+            function getToken() {
+                const parts = window.location.pathname.split("/").filter(Boolean);
+                if (parts.length >= 2 && parts[0] === "t") {
+                    return decodeURIComponent(parts[1]);
+                }
+                return new URLSearchParams(window.location.search).get("t") || "";
+            }
+
+            function formatDate(value) {
+                if (!value) return "-";
+                const match = String(value).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+                if (match) {
+                    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+                    const month = months[Number(match[2]) - 1];
+                    if (month) return `${Number(match[3])} ${month} ${match[1]}`;
+                }
+                const date = new Date(value);
+                if (Number.isNaN(date.getTime())) return String(value);
+                return date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+            }
+
+            function setText(id, value) {
+                const el = document.getElementById(id);
+                if (el) el.textContent = value == null || value === "" ? "-" : String(value);
+            }
+
+            function showToast(message) {
+                if (!toast) return;
+                toast.textContent = message;
+                toast.hidden = false;
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
+            }
+
+            function makeQrDataUrl(text) {
+                if (typeof qrcode !== "function" || !text) return null;
+                try {
+                    const qr = qrcode(0, "M");
+                    qr.addData(text);
+                    qr.make();
+
+                    const count = qr.getModuleCount();
+                    const quietZone = 4;
+                    const total = count + quietZone * 2;
+                    const scale = Math.max(3, Math.floor(360 / total));
+                    const size = total * scale;
+
+                    const canvas = document.createElement("canvas");
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext("2d");
+
+                    ctx.fillStyle = "#ffffff";
+                    ctx.fillRect(0, 0, size, size);
+                    ctx.fillStyle = "#0f172a";
+
+                    for (let row = 0; row < count; row++) {
+                        for (let col = 0; col < count; col++) {
+                            if (qr.isDark(row, col)) {
+                                ctx.fillRect(
+                                    (col + quietZone) * scale,
+                                    (row + quietZone) * scale,
+                                    scale,
+                                    scale
+                                );
+                            }
+                        }
+                    }
+
+                    return canvas.toDataURL("image/png");
+                } catch (error) {
+                    return null;
+                }
+            }
+
+            function renderTicket(ticket) {
+                currentTicket = ticket;
+
+                setText("guestName", ticket.guestName);
+                setText("bookingRef", `Booking Ref · ${ticket.reference || "-"}`);
+                setText("ticketNumber", ticket.ticketNumber);
+                setText("passCode", ticket.passCode);
+                setText("issuedAt", formatDate(ticket.issuedAt));
+                setText("packageName", ticket.packageName);
+                setText("amount", `INR ${Number(ticket.totalAmount || 0).toLocaleString("en-IN")}`);
+
+                const stay = ticket.checkin && ticket.checkout
+                    ? `${formatDate(ticket.checkin)} – ${formatDate(ticket.checkout)} · ${Number(ticket.stayDays) || 1} night${Number(ticket.stayDays) === 1 ? "" : "s"}`
+                    : "Day entry (no stay)";
+                setText("stay", stay);
+
+                const statusEl = document.getElementById("status");
+                const statusText = ticket.status || "Confirmed";
+                statusEl.textContent = /collected|confirmed|approved|completed/i.test(statusText)
+                    ? "Confirmed"
+                    : statusText;
+                statusEl.className = /collected|confirmed|approved|completed/i.test(statusText)
+                    ? "status-pill ok"
+                    : (/cancel/i.test(statusText) ? "status-pill bad" : "status-pill");
+
+                const link = document.getElementById("ticketLink");
+                const ticketUrl = ticket.ticketUrl || window.location.href;
+                link.href = ticketUrl;
+                link.textContent = "Open this e-ticket";
+
+                const qrData = makeQrDataUrl(ticketUrl);
+                if (qrData) {
+                    document.getElementById("qrImage").src = qrData;
+                } else {
+                    document.querySelector(".tk-qr-box").hidden = true;
+                }
+
+                document.title = `E-Ticket ${ticket.ticketNumber} | Lords Sahyadri Resort`;
+                loading.hidden = true;
+                ticketCard.hidden = false;
+                actions.hidden = false;
+            }
+
+            function showError(message) {
+                loading.hidden = true;
+                ticketCard.hidden = true;
+                actions.hidden = true;
+                errorCard.hidden = false;
+                if (message) errorMessage.textContent = message;
+            }
+
+            async function loadTicket() {
+                const token = getToken();
+
+                if (!/^[a-f0-9]{16,64}$/i.test(token)) {
+                    showError("This e-ticket link is invalid. Please use the exact link shared by the resort.");
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`/api/ticket/${encodeURIComponent(token)}`, {
+                        headers: { "Accept": "application/json" },
+                        cache: "no-store"
+                    });
+                    const data = await response.json();
+
+                    if (!response.ok || !data.success || !data.ticket) {
+                        throw new Error(data.message || "We could not find this e-ticket.");
+                    }
+
+                    renderTicket(data.ticket);
+                } catch (error) {
+                    showError(error.message || "Unable to load this e-ticket. Please try again.");
+                }
+            }
+
+            document.getElementById("printBtn").addEventListener("click", () => {
+                window.print();
+            });
+
+            document.getElementById("shareBtn").addEventListener("click", async () => {
+                const shareData = {
+                    title: currentTicket ? `E-Ticket ${currentTicket.ticketNumber}` : "My E-Ticket",
+                    text: currentTicket ? `E-Ticket for ${currentTicket.guestName} — Lords Sahyadri Resort` : "Lords Sahyadri Resort e-ticket",
+                    url: window.location.href
+                };
+
+                if (navigator.share) {
+                    try {
+                        await navigator.share(shareData);
+                        return;
+                    } catch (error) {
+                        if (error && error.name === "AbortError") return;
+                    }
+                }
+
+                try {
+                    await navigator.clipboard.writeText(window.location.href);
+                    showToast("Ticket link copied.");
+                } catch (error) {
+                    showToast("Copy this page URL to share your ticket.");
+                }
+            });
+
+            loadTicket();
+        })();
+    </script>
+</body>
+</html>
